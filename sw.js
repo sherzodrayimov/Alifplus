@@ -1,4 +1,4 @@
-const CACHE_NAME = 'alifplus-v20261220c';
+const CACHE_NAME = 'alifplus-v20261220d';
 const CORE_ASSETS = [
   '/',
   '/index.html',
@@ -10,17 +10,18 @@ const CORE_ASSETS = [
   '/ishonch.html',
   '/icon.png',
   '/manifest.webmanifest',
-  '/core/alif-core.js',
-  '/core/alif-core.js?v=20261220c',
+  '/core/alif-core.js?v=20261220d',
   '/web/converter.css?v=20261122j',
   '/web/scroll-fx.css?v=20261220c',
   '/web/scroll-fx.js?v=20261220c',
   '/web/theme-variants.css?v=20261220c',
-  '/web/theme-variants.js?v=20261220c',
+  '/web/theme-variants.js?v=20261220d',
   '/web/docs-generator.js?v=8',
   '/web/converter.js?v=20261220',
-  '/web/smart-engine.js?v=20261220c',
+  '/web/smart-engine.js?v=20261220d',
   '/web/data/language-profile.json?v=3',
+  '/web/data/foreign-places.json?v=1',
+  '/web/data/reviewed-roots.json?v=1',
   '/web/converter-ui.js?v=20261220c',
   '/web/konverter-pro.js?v=20261220c',
   '/web/trainer.js?v=20261220c',

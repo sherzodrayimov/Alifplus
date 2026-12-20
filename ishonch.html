@@ -203,8 +203,8 @@
   </footer>
 
   <div id="alifAriaLive" class="alif-sr-only" aria-live="polite" aria-atomic="true"></div>
-  <script src="core/alif-core.js?v=20261220c"></script>
-  <script src="web/smart-engine.js?v=20261220c"></script>
+  <script src="core/alif-core.js?v=20261220d"></script>
+  <script src="web/smart-engine.js?v=20261220d"></script>
     <script>
     (function () {
       var inp = document.getElementById('trustWordInput');
@@ -237,7 +237,7 @@
         }).join('');
         if (!listHtml && /^[\p{L}'ʻ’‘ʼ]+$/u.test(raw)) {
           var morphology = window.AlifCore.analyzeMorphology(raw);
-          if (morphology) listHtml = '<li>' + esc([morphology.root].concat(morphology.affixes).join(' + ')) + '</li>';
+          if (morphology) listHtml = '<li>' + esc([morphology.prefix, morphology.root].filter(Boolean).concat(morphology.affixes).join(' + ')) + '</li>';
         }
         resBox.innerHTML = '<div style="font-size:16px;font-weight:700;color:var(--text);margin-bottom:8px;">' +
           esc(result.text) + '</div>' +

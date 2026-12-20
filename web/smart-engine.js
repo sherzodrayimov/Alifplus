@@ -22,12 +22,14 @@
     load('uzbek_lexicon.txt', 'text'),
     load('english_reject.txt', 'text'),
     load('suffixes.json', 'json'),
-    load('language-profile.json?v=3', 'json')
+    load('language-profile.json?v=3', 'json'),
+    load('foreign-places.json?v=1', 'json'),
+    load('reviewed-roots.json?v=1', 'json')
   ]).then(function (results) {
     lexicon = lines(results[0].value || '');
     var foreign = lines(results[1].value || '');
     var suffixes = Array.isArray(results[2].value) ? results[2].value : [];
-    core.setDictionaries(lexicon, foreign, suffixes, results[3].value);
+    core.setDictionaries(lexicon, foreign, suffixes, results[3].value, results[4].value, results[5].value);
     var info = {
       lexCount: lexicon.length,
       rejectCount: foreign.length,

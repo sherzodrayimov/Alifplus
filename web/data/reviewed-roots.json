@@ -1,0 +1,46 @@
+{
+  "description": "Reviewed Uzbek roots and spoken variants. Only headwords and word classes are recorded; spelling of source tokens is preserved during conversion.",
+  "roots": {
+    "boy": ["ADJ"],
+    "chaman": ["NOUN"],
+    "chida": ["VERB"],
+    "chert": ["VERB"],
+    "chuvurlash": ["VERB"],
+    "duch": ["ADV"],
+    "ifoda": ["NOUN"],
+    "muncha": ["PRON"],
+    "sarxush": ["ADJ"],
+    "shaffof": ["ADJ"],
+    "sheva": ["NOUN"],
+    "shil": ["VERB"]
+  },
+  "regional": {
+    "chaksiz": "cheksiz",
+    "naxsha": "qo‘shiq",
+    "xoshhol": "xushhol"
+  },
+  "foreignNames": {
+    "chopin": "https://chopin.nifc.pl/en/chopin/osoba/1",
+    "erdo'g'on": "https://president.uz/oz/lists/view/318"
+  },
+  "foreignPhrases": {
+    "chin xoqonligi": "https://www.uzschoolcorpara.uz/uz/Dictionary?q=chin",
+    "dashti qipchoq": "https://qomus.info/oz/encyclopedia/d/dashti-qipchoq/"
+  },
+  "references": [
+    "https://izoh.uz/word/boy",
+    "https://izoh.uz/word/chaman",
+    "https://izoh.uz/word/chida",
+    "https://izoh.uz/word/dutor",
+    "https://izoh.uz/word/chuvurlash",
+    "https://izoh.uz/word/duch",
+    "https://izoh.uz/word/ifoda",
+    "https://izoh.uz/word/muncha",
+    "https://izoh.uz/word/sarxush",
+    "https://izoh.uz/word/shaffof",
+    "https://izoh.uz/word/sheva",
+    "https://izoh.uz/word/shil",
+    "https://izoh.uz/word/xushhol",
+    "https://github.com/UniversalDependencies/UD_Uzbek-UzUDT/tree/r2.19"
+  ]
+}

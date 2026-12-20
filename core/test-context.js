@@ -12,11 +12,13 @@ const uzbek = words('uzbek_lexicon.txt');
 const foreign = words('english_reject.txt');
 const suffixes = json('suffixes.json');
 const profile = json('language-profile.json');
+const places = json('foreign-places.json');
+const reviewed = json('reviewed-roots.json');
 
 function makeEngine(data) {
   const context = vm.createContext({});
   vm.runInContext(source, context);
-  context.AlifCore.setDictionaries(uzbek, foreign, suffixes, data);
+  context.AlifCore.setDictionaries(uzbek, foreign, suffixes, data, places, reviewed);
   return context.AlifCore;
 }
 
@@ -89,4 +91,31 @@ test('returns the suggested spelling and a diagnostic at the correct source offs
   assert.equal(edit.start, 5);
   assert.equal(edit.suggestion, 'şabada');
   assert.equal(edit.diagnostic, 'unknown-root');
+});
+
+test('preserves single-token foreign names in lower case, including Uzbek endings', () => {
+  const text = 'Biz qashqardan, shanghai va shenzhendan keldik. ' +
+    'chopinning asarini va chromeʼdagi xabarni ko‘rdik. ' +
+    'erdoʻgʻonning nutqini janob shevchenko tingladi.';
+  const result = engine.convertDetailed(text);
+  for (const word of ['qashqardan', 'shanghai', 'shenzhendan', 'chopinning', 'chromeʼdagi', 'erdoʻgʻonning', 'shevchenko']) {
+    assert.equal(result.edits.find((edit) => edit.input === word)?.output, word);
+  }
+  assert.ok(result.text.includes('kördik'));
+  assert.equal(engine.convert('қашқардан келдик, тошкент шаҳри.'), 'қашқардан keldik, toşkent şahri.');
+});
+
+test('distinguishes an indexed place alias from an Uzbek common word', () => {
+  assert.equal(engine.convert('Bu chaman bahorda ochildi. chaman shahriga bordik.'),
+    'Bu çaman bahorda oçildi. chaman şahriga bordik.');
+  assert.equal(engine.convert('Toshkent shahrida chaman bor.'), 'Toşkent şahrida çaman bor.');
+  assert.equal(engine.convert('Bu chin so‘z. chin xoqonligining tarixi. dashti qipchoqdan xabar.'),
+    'Bu çin söz. chin xoqonligining tarixi. dashti qipchoqdan xabar.');
+});
+
+test('converts derived and spoken forms without rewriting the source spelling', () => {
+  assert.equal(engine.convert('shilib, chiday, chertmay, chuvurlaship, notanish, boyitishning'),
+    'şilib, çiday, çertmay, çuvurlaşip, notaniş, boyitişning');
+  assert.equal(engine.convert('naxsha'), 'naxsha');
+  assert.equal(engine.convert('Ishchilarimiz naxsha aytib raqsga tushdi.'), 'Işçilarimiz naxşa aytib raqsga tuşdi.');
 });

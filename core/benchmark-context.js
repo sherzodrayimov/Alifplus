@@ -9,7 +9,8 @@ const engine = vm.createContext({});
 vm.runInContext(fs.readFileSync(path.join(__dirname, 'alif-core.js'), 'utf8'), engine);
 const core = engine.AlifCore;
 core.setDictionaries(read('uzbek_lexicon.txt').split(/\r?\n/), read('english_reject.txt').split(/\r?\n/),
-  JSON.parse(read('suffixes.json')), JSON.parse(read('language-profile.json')));
+  JSON.parse(read('suffixes.json')), JSON.parse(read('language-profile.json')),
+  JSON.parse(read('foreign-places.json')), JSON.parse(read('reviewed-roots.json')));
 
 const oldLetters = { 'ö': "o'", 'Ö': "O'", 'ğ': "g'", 'Ğ': "G'", 'ş': 'sh', 'Ş': 'Sh', 'ç': 'ch', 'Ç': 'Ch' };
 const old = (word) => word.replace(/[öÖğĞşŞçÇ]/g, (letter) => oldLetters[letter]);

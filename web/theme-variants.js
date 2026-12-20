@@ -40,7 +40,7 @@
       if (loading) return;
       loading = true;
       var script = document.createElement('script');
-      script.src = 'web/smart-engine.js?v=20261220c';
+      script.src = 'web/smart-engine.js?v=20261220d';
       script.onload = function () { window.AlifSmartEngine.ready().then(run); };
       script.onerror = function () { loading = false; script.remove(); };
       document.head.append(script);

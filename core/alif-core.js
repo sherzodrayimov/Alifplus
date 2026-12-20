@@ -108,7 +108,7 @@
     ['laringiz', 'dingiz', 'yapsiz', 'dir', 'lar', 'miz', 'siz', 'man', 'san', 'ngiz', 'ng', 'm', 'k'],
     ['di'],
     ['moqda', 'moqchi', 'yapti', 'yap', 'ayotgan', 'ayotib', 'adigan', 'gan', 'kan', 'qan',
-      'ganda', 'guncha', 'moq', 'di', 'adi', 'ydi', 'sa', 'ib', 'b', 'ish', 'sh', 'uv', 'ar', 'a', 'y'],
+      'ganda', 'guncha', 'moq', 'di', 'adi', 'ydi', 'sa', 'ib', 'ip', 'b', 'ish', 'sh', 'uv', 'ar', 'a', 'y'],
     ['ma'],
     ['tir', 'dir', 'kaz', 'giz', 'qiz', 'sat', 'ir', 'iz', 'il', 'in', 'ish', 't', 'sh']
   ];
@@ -120,10 +120,17 @@
     dek: ['n', 'a'], inchi: ['n', 'a'], nchi: ['n', 'a'], ta: ['n', 'n'],
     lash: ['na', 'v'], lan: ['na', 'v'], la: ['na', 'v'],
     ish: ['v', 'n'], sh: ['v', 'n'], uv: ['v', 'n'], gan: ['v', 'na'], qan: ['v', 'na'],
-    kan: ['v', 'na'], ayotgan: ['v', 'na'], adigan: ['v', 'na']
+    kan: ['v', 'na'], ayotgan: ['v', 'na'], adigan: ['v', 'na'], i: ['a', 'v']
   };
   var derivationSuffixes = Object.keys(DERIVATIONS);
-  var POS_CLASSES = { NOUN: 'n', NUM: 'n', PRON: 'n', ADJ: 'a', VERB: 'v', AUX: 'v' };
+  var POS_CLASSES = { NOUN: 'n', NUM: 'n', PRON: 'n', ADJ: 'a', ADV: 'a', VERB: 'v', AUX: 'v' };
+  var NAME_AFTER = /^(?:shahr(?:i|ida|idan|iga)|shahar(?:i|da|dan|ga)?|viloyat(?:i|ida|idan|iga)|brend(?:i|ning)?|kompaniyasi|janoblari)$/;
+  var NAME_BEFORE = /^(?:janob|xonim|mr|mrs|ms|dr)$/;
+  var LEFT_ELEMENTS = [
+    { form: 'no', input: 'a', output: 'a' },
+    { form: 'xush', input: 'na', output: 'a' },
+    { form: 'tosh', input: 'n', output: 'n' }
+  ];
   var UZ_FUNCTION_WORDS = new Set([
     'va', 'bilan', 'uchun', 'haqida', 'ammo', 'lekin', 'chunki', 'yoki', 'ham',
     'men', 'sen', 'biz', 'siz', 'ular', 'bu', 'shu', "o'sha", 'qanday', 'kabi',
@@ -146,8 +153,13 @@
   var corpusFunctionWords = new Set();
   var corpusPos = {};
   var corpusProper = new Set();
+  var foreignPlaces = new Set();
+  var reviewedNames = new Set();
+  var reviewedPhrases = [];
+  var reviewedRoots = new Map();
+  var regionalWords = new Map();
 
-  function setDictionaries(uzIterable, rejectIterable, suffixList, profile) {
+  function setDictionaries(uzIterable, rejectIterable, suffixList, profile, names, reviewed) {
     if (uzIterable) dynamicUzSet = new Set(Array.from(uzIterable, wordKey));
     if (rejectIterable) dynamicRejectSet = new Set(Array.from(rejectIterable, wordKey));
     if (suffixList) {
@@ -164,6 +176,13 @@
       corpusFunctionWords = new Set(profile.functions || []);
       corpusPos = profile.pos || {};
       corpusProper = new Set(profile.proper || []);
+    }
+    if (names) foreignPlaces = new Set(names.places || []);
+    if (reviewed) {
+      reviewedRoots = new Map(Object.entries(reviewed.roots || {}));
+      regionalWords = new Map(Object.entries(reviewed.regional || {}));
+      reviewedNames = new Set(Object.keys(reviewed.foreignNames || {}));
+      reviewedPhrases = Object.keys(reviewed.foreignPhrases || {}).map(function (phrase) { return phrase.split(' '); });
     }
   }
 
@@ -184,7 +203,32 @@
   }
 
   function inUzLexicon(word) {
-    return UZ_TRUE_SET.has(word) || dynamicUzSet.has(word) || corpusLemmas.has(word) || corpusForms.has(word);
+    return UZ_TRUE_SET.has(word) || reviewedRoots.has(word) || dynamicUzSet.has(word) || corpusLemmas.has(word) || corpusForms.has(word);
+  }
+
+  function indexedName(word) {
+    return foreignPlaces.has(word) || reviewedNames.has(word) ||
+      corpusProper.has(word) && !inUzLexicon(word) && !(/^[a-z']+(?:iston|obod)$/.test(word) && /[og]'/.test(word));
+  }
+
+  function inflectedNameMatches(word, stem) {
+    return word === stem || word.startsWith(stem) && suffixes.includes(word.slice(stem.length).replace(/^'/, ''));
+  }
+
+  function inReviewedPhrase(word, readContext) {
+    if (!readContext) return false;
+    return reviewedPhrases.some(function (pair) {
+      return word === pair[0] && inflectedNameMatches(readContext().after, pair[1]) ||
+        inflectedNameMatches(word, pair[1]) && readContext().before === pair[0];
+    });
+  }
+
+  function indexedCyrillicName(word) {
+    var latin = wordKey(cyrToLatin(word, false));
+    if (inUzLexicon(latin)) return false;
+    if (indexedName(latin)) return true;
+    var parsed = parseInflection(latin);
+    return !parsed.known && parsed.foreign && indexedName(parsed.foreign.root);
   }
 
   function dictionaryStem(stem, firstSuffix, verb) {
@@ -202,23 +246,29 @@
 
   function derivedStem(stem, firstSuffix, classes, depth, requireDerivation) {
     var root = !requireDerivation && dictionaryStem(stem, firstSuffix, classes.includes('v'));
-    var observed = root && corpusPos[root];
+    var observed = root && (reviewedRoots.get(root) || corpusPos[root]);
     if (root && (!observed || observed.some(function (pos) { return classes.includes(POS_CLASSES[pos]); }))) {
       return { root: root, affixes: [] };
     }
     if (depth === 0) return null;
+    for (var left of LEFT_ELEMENTS) {
+      if (classes.includes(left.output) && stem.startsWith(left.form) && stem.length >= left.form.length + 4) {
+        var right = derivedStem(stem.slice(left.form.length), '', left.input, depth - 1);
+        if (right && !right.prefix) return { root: right.root, affixes: right.affixes, prefix: left.form };
+      }
+    }
     for (var suffix of derivationSuffixes) {
       var rule = DERIVATIONS[suffix];
       if (!Array.from(rule[1]).some(function (kind) { return classes.includes(kind); }) ||
           stem.length < suffix.length + 2 || !stem.endsWith(suffix)) continue;
       var inner = derivedStem(stem.slice(0, -suffix.length), suffix, rule[0], depth - 1);
-      if (inner) return { root: inner.root, affixes: inner.affixes.concat(suffix) };
+      if (inner) return { root: inner.root, affixes: inner.affixes.concat(suffix), prefix: inner.prefix };
     }
     if (!requireDerivation && classes.includes('v')) {
       for (var voice of VERB_ENDINGS[4]) {
         if (stem.length < voice.length + 2 || !stem.endsWith(voice)) continue;
         var base = derivedStem(stem.slice(0, -voice.length), voice, 'v', depth - 1);
-        if (base) return { root: base.root, affixes: base.affixes.concat(voice) };
+        if (base) return { root: base.root, affixes: base.affixes.concat(voice), prefix: base.prefix };
       }
     }
     return null;
@@ -230,17 +280,18 @@
     var possible = null;
     function visit(stem, endings, slot, chain, verb, nested) {
       var parsed = derivedStem(stem, chain[0] || '', verb ? 'v' : 'na', 3);
-      if (parsed && (chain.length || parsed.affixes.length)) {
+      if (parsed && (chain.length || parsed.affixes.length || parsed.prefix)) {
         var combined = parsed.affixes.concat(chain);
         if (!known || parsed.root.length > known.root.length ||
             parsed.root === known.root && combined.length < known.affixes.length) {
           known = { root: parsed.root, affixes: combined };
+          if (parsed.prefix) known.prefix = parsed.prefix;
         }
       }
       if (chain.length) {
-        if ((CORE_EN_SET.has(stem) || corpusProper.has(stem) && !inUzLexicon(stem)) &&
+        if ((CORE_EN_SET.has(stem) || !verb && indexedName(stem)) &&
             (!foreign || stem.length > foreign.root.length)) {
-          foreign = { root: stem, affixes: chain };
+          foreign = { root: stem, affixes: chain, definite: CORE_EN_SET.has(stem) };
         }
         // One short ending is weak evidence. An affix chain or a productive
         // multi-letter ending can support a previously unknown stem.
@@ -315,13 +366,13 @@
   }
 
   function morphologyDecision(analysis, reason) {
-    var base = derivedStem(analysis.root, '', 'nav', 3, true);
+    var base = !analysis.prefix && derivedStem(analysis.root, '', 'nav', 3, true);
     if (base) analysis = { root: base.root, affixes: base.affixes.concat(analysis.affixes) };
     return {
       convert: true,
       layer: 'uz-morphology',
       analysis: analysis,
-      reason: analysis.root + ' + ' + analysis.affixes.join(' + ') + ' · ' + reason
+      reason: (analysis.prefix ? [analysis.prefix] : []).concat(analysis.root, analysis.affixes).join(' + ') + ' · ' + reason
     };
   }
 
@@ -372,10 +423,15 @@
     if (SPELLING_EXCEPTIONS.has(key)) {
       return { convert: false, layer: 'spelling', reason: "Imlo istisnosi" };
     }
+    if (inReviewedPhrase(low, readContext)) {
+      return { convert: false, layer: 'foreign-name', reason: "Bir necha so‘zdan iborat atoqli nom saqlandi" };
+    }
     var apostrophe = low.indexOf("'");
+    var head = low.slice(0, apostrophe);
     var loanStem = apostrophe >= 3 && suffixes.includes(low.slice(apostrophe + 1)) &&
-      (!/[og]/.test(low[apostrophe - 1]) || CORE_EN_SET.has(low.slice(0, apostrophe))) ? low.slice(0, apostrophe) : low;
-    if (CORE_EN_SET.has(loanStem) || (loanStem !== low && isForeignWord(loanStem))) {
+      (!/[og]/.test(low[apostrophe - 1]) || CORE_EN_SET.has(head) || indexedName(head)) ? head : low;
+    if ((CORE_EN_SET.has(loanStem) && !reviewedRoots.has(loanStem)) ||
+        (loanStem !== low && isForeignWord(loanStem) && !inUzLexicon(loanStem))) {
       return { convert: false, layer: 'foreign-lexicon', reason: "Xorijiy so'z yoki atama himoyalangan" };
     }
     if (!UZ_LAT_RE.test(rawWord)) {
@@ -383,8 +439,20 @@
     }
     var exactUzbek = inUzLexicon(low);
     var exactForeign = isForeignWord(low);
-    if (corpusProper.has(low) && !exactUzbek && !(/[og]'/.test(low) && /^[a-z']+(?:iston|obod)$/.test(low))) {
-      return { convert: false, layer: 'foreign-name', reason: "Korpusda atoqli nom sifatida uchraydi" };
+    if (indexedName(loanStem)) {
+      var nameContext = exactUzbek && readContext ? readContext() : null;
+      if (!exactUzbek || nameContext && nameContext.nameCue) {
+        return { convert: false, layer: 'foreign-name', reason: "Atoqli nomning manbadagi yozilishi saqlandi" };
+      }
+    }
+    if (regionalWords.has(low)) {
+      var regionalContext = readContext && readContext();
+      if (regionalContext && (regionalContext.score >= 2 || regionalContext.dialectCue) && !regionalContext.nameCue) {
+        return { convert: true, layer: 'uz-context', reason: "Sheva yoki so‘zlashuv shakli: " + regionalWords.get(low) };
+      }
+      return Object.assign(reviewDiagnosis(low, {}, regionalContext || { score: 0 }, 'context'), {
+        reason: "Bu shaklning tilini gapga qarab tekshiring"
+      });
     }
     if (exactUzbek && !exactForeign && !hasEnglishInflection(low)) {
       var lemma = corpusForms.get(low);
@@ -396,17 +464,23 @@
         ? "Korpusdagi o‘zak: " + lemma : "O‘zbekcha lug‘at yoki korpusda tasdiqlangan" };
     }
     var morphology = parseInflection(low);
-    if (morphology.foreign && !exactUzbek && !morphology.known) {
+    if (morphology.foreign && !exactUzbek && !inUzLexicon(morphology.foreign.root) &&
+        (morphology.foreign.definite || !morphology.known)) {
       return { convert: false, layer: 'foreign-morphology',
         reason: "Xorijiy o‘zak: " + morphology.foreign.root + " + " + morphology.foreign.affixes.join(' + ') };
     }
     var context = readContext ? readContext() : { score: 0, sentenceStart: true };
     var scoreInContext = context.score;
+    if (context.nameCue && !exactUzbek && !morphology.known) {
+      return Object.assign(reviewDiagnosis(low, morphology, context, 'name'), {
+        reason: "Yonidagi so‘zlar atoqli nom bo‘lishi mumkinligini ko‘rsatdi"
+      });
+    }
     if (exactUzbek) {
       if (scoreInContext <= -3) {
         return { convert: false, layer: 'foreign-context', reason: "Yonidagi so‘zlar inglizcha qo‘llanishni ko‘rsatdi" };
       }
-      if (exactForeign && scoreInContext < 3 && !UZ_FUNCTION_WORDS.has(low)) {
+      if (exactForeign && scoreInContext < (reviewedRoots.has(low) ? 1.5 : 3) && !UZ_FUNCTION_WORDS.has(low)) {
         return Object.assign(reviewDiagnosis(low, morphology, context, 'context'), {
           reason: "So‘z ikkala tilda uchraydi. Gap konteksti kerak."
         });
@@ -706,7 +780,14 @@
     var weight = span.evidence[leftEnd] + span.evidence[last] - span.evidence[rightStart];
     // A distant signal can break a tie. A mixed sentence cannot overwhelm adjacent words.
     if (weight && Math.abs(score) < 4) score += 3 * distant / (weight + 3);
-    return { score: score, sentenceStart: index === span.start };
+    var before = index > span.start ? newLatToOldLat(wordKey(tokens[index - 1][3] || '')) : '';
+    var after = index + 1 < span.end ? newLatToOldLat(wordKey(tokens[index + 1][3] || '')) : '';
+    var dialectCue = /^(?:ayt|eyt)(?:ib|ip)$/.test(after) && tokens.slice(localStart, localEnd).some(function (token) {
+      return /(?:lar(?:ning|imiz|ingiz|imizdan)|yapti|moqda)$/.test(wordKey(token[3] || ''));
+    });
+    return { score: score, sentenceStart: index === span.start, before: before, after: after,
+      nameCue: NAME_AFTER.test(after) || NAME_BEFORE.test(before),
+      dialectCue: dialectCue };
   }
 
   function convertText(text, dir, opts, edits) {
@@ -746,7 +827,10 @@
         while (runs[runIndex] && runs[runIndex].end <= offset) runIndex++;
         var run = runs[runIndex];
         var uzbekLetter = UZ_CYR_LETTER_RE.test(cyrWord);
-        if (!UZ_CYR_RE.test(cyrWord) || (smart && (RUSSIAN_WORDS.has(cyrWord) || (run && run.foreign && !uzbekLetter && run.foreign >= run.uzbek)))) {
+        if (smart && indexedCyrillicName(cyrWord)) {
+          layer = 'foreign-name';
+          reason = "Atoqli nomning kirillcha yozilishi saqlandi";
+        } else if (!UZ_CYR_RE.test(cyrWord) || (smart && (RUSSIAN_WORDS.has(cyrWord) || (run && run.foreign && !uzbekLetter && run.foreign >= run.uzbek)))) {
           layer = 'foreign-cyrillic';
           reason = "Xorijiy kirill yozuvi saqlandi";
         } else if (run && !uzbekLetter && !run.uzbek) {
@@ -766,8 +850,10 @@
       } else if (toNew) {
         var candidate = convertOldLatToken(raw);
         if (candidate !== raw) {
+          var context;
           var analysis = smart && replacement !== true ? analyzeWord(raw, null, function () {
-            return wordContext(text, tokens, tokenIndex);
+            if (!context) context = wordContext(text, tokens, tokenIndex);
+            return context;
           }) : null;
           if (analysis) {
             layer = analysis.layer;
@@ -801,7 +887,7 @@
   }
 
   var api = {
-    version: '2.3.0',
+    version: '2.3.1',
     convert: convert,
     convertDetailed: convertDetailed,
     convertWordRaw: convertOldLatToken,
