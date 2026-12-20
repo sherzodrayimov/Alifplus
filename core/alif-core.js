@@ -1,9 +1,27 @@
 (function (global) {
   'use strict';
 
-  var APOSTROPHE_RE = /[ʻ’‘ʼ`´]/g;
-  var CYR_RE = /[\u0400-\u04FF]/;
+  var APOSTROPHE_RE = /[ʻ’‘ʼ`´‛′]/g;
+  var CYR_RE = /\p{Script=Cyrillic}/u;
   var NEW_LAT_RE = /[ÖöĞğŞşÇçÑñ]/;
+  var LAT_RE = /\p{Script=Latin}/u;
+  var UZ_CYR_RE = /^[а-яёўғқҳ]+$/iu;
+  var UZ_CYR_LETTER_RE = /[ўғқҳ]/i;
+  var CYR_RUN_RE = /\p{Script=Cyrillic}+(?:[^\S\r\n]+\p{Script=Cyrillic}+)*/gu;
+  var UZ_LAT_RE = /^[a-zöğşç'ʻ’‘ʼ`´‛′]+$/iu;
+  var OLD_LAT_PATTERN = /([og])['ʻ’‘ʼ`´‛′]|[sc]h/gi;
+  var WORD_CHAR = String.raw`[\p{L}\p{M}\p{N}_]`;
+  var APOSTROPHE_CLASS = "['ʻ’‘ʼ`´‛′]";
+  var WORD_SOURCE = String.raw`[\p{L}\p{N}][\p{L}\p{M}\p{N}_'ʻ’‘ʼ´‛′\x60]*`;
+  var PROTECTED_SOURCE = [
+    '(?<!' + WORD_CHAR + ')```[\\s\\S]*?```',
+    '(?<!' + WORD_CHAR + ')`[^`\r\n]+`',
+    String.raw`(?:https?:\/\/|ftp:\/\/|www\.)[^\s<>"“”]+`,
+    String.raw`(?:mailto:)?[\p{L}\p{M}\p{N}._%+'!\-]+@[\p{L}\p{M}\p{N}\-]+(?:\.[\p{L}\p{M}\p{N}\-]+)+`,
+    String.raw`[\p{L}\p{N}\-]+(?:\.[\p{L}\p{N}\-]+)*\.(?:uz|com|net|org|edu|gov|io|ru|dev|info|app)(?![\p{L}\p{M}\p{N}_])(?:[/?#][^\s<>"“”]*)?`,
+    String.raw`[@#][\p{L}\p{M}\p{N}_]+(?:[.-][\p{L}\p{M}\p{N}_]+)*`
+  ].join('|');
+  var TOKEN_RE = new RegExp('(' + PROTECTED_SOURCE + ')|((?!))|(' + WORD_SOURCE + ')', 'giu');
 
   var VOWEL_HARD_SIGN_STEMS = [
     "ta'lim", "ta'mir", "ta'min", "ta'kid", "ta'sir", "ta'rif", "ta'zim", "ta'qiq", "ta'til", "ta'b",
@@ -28,7 +46,13 @@
     "chiziq", "chegara", "chek", "chelak", "chamasi", "chana", "chang", "chap",
     "chaqir", "charchoq", "chashma", "shirin", "shisha", "shovqin", "shoshil",
     "shoxobcha", "shug'ullan", "shum", "shunga", "shuning", "shunchaki", "sharoit",
-    "o'quvchi", "o'qituvchi", "o'qish", "o'g'il", "ko'ngil", "so'z", "ko'z", "yo'l"
+    "o'quvchi", "o'qituvchi", "o'qish", "o'g'il", "ko'ngil", "so'z", "ko'z", "yo'l",
+    "och", "ich", "eshit", "oshxona", "xushxabar", "gap", "gaplash", "ishla", "toshkent",
+    "chorshanba", "sharbat", "alisher", "nashr", "mashq", "qarash", "tushuntir",
+    "samarqand", "buxoro", "farg'ona", "andijon", "qashqadaryo", "surxondaryo", "xorazm",
+    "qoraqalpog'iston", "salom", "dunyo", "matn", "respublika", "alifbo", "yoz", "yangi",
+    "kitob", "o'qi", "maktab", "bor", "kel", "bugun", "ertaga", "bekat", "men", "biz",
+    "bu", "shu", "ham", "bilan", "bo'l", "yil", "kun", "ravon", "yur", "qil", "chiq"
   ]);
 
   var CORE_EN_SET = new Set([
@@ -45,7 +69,19 @@
     "facebook", "twitter", "tiktok", "linkedin", "github", "microsoft", "excel",
     "word", "powerpoint", "photoshop", "english", "russian", "spanish",
     "cache", "sketch", "match", "watch", "switch", "pitch", "batch", "patch",
-    "edge", "browser", "extension", "software", "hardware", "online", "offline"
+    "edge", "browser", "extension", "software", "hardware", "online", "offline",
+    "chatgpt", "sheets", "chocolate", "machine", "teacher", "fashion", "push", "blush",
+    "shakespeare", "schengen", "shmidt", "school", "search", "branch",
+    "o'connor", "o'neill", "o'neil", "o'brien", "o'malley"
+  ]);
+
+  var SPELLING_EXCEPTIONS = new Set(["is'hoq", "as'hob"]);
+  // Strong Russian signals only. Shared Cyrillic spellings still need context.
+  var RUSSIAN_WORDS = new Set([
+    'русский', 'русская', 'русское', 'русские', 'решение', 'привет', 'здравствуйте',
+    'спасибо', 'пожалуйста', 'что', 'это', 'чтобы', 'который', 'которые', 'сегодня',
+    'завтра', 'потому', 'письмо', 'перевод', 'добрый', 'доброе', 'день', 'утро',
+    'здесь', 'сейчас', 'объявление', 'открылся', 'написано', 'написан', 'международный'
   ]);
 
   var UZ_SUFFIXES = [
@@ -56,19 +92,32 @@
     "ingizning", "ingizdan", "ingizga", "ingizni", "ingizda",
     "chilik", "liklar", "dagi", "niki", "ning", "lar", "dan", "ga", "ka", "qa",
     "da", "ni", "miz", "ngiz", "si", "chi", "lik", "siz", "li", "gi", "ki", "qi",
-    "moq", "yap", "di", "gan", "ajak", "ar", "mas", "ish", "uv", "im", "ing", "i"
+    "moq", "yap", "di", "dim", "ding", "dik", "dingiz", "gan", "aman", "adi", "ash", "qina", "gina", "kina",
+    "ajak", "ar", "mas", "ish", "uv", "im", "ing", "i"
   ];
 
-  var dynamicUzSet = null;
-  var dynamicRejectSet = null;
+  var dynamicUzSet = new Set();
+  var dynamicRejectSet = new Set();
+  var suffixes = UZ_SUFFIXES;
 
-  function setDictionaries(uzIterable, rejectIterable) {
-    if (uzIterable) dynamicUzSet = new Set(uzIterable);
-    if (rejectIterable) dynamicRejectSet = new Set(rejectIterable);
+  function setDictionaries(uzIterable, rejectIterable, suffixList) {
+    if (uzIterable) dynamicUzSet = new Set(Array.from(uzIterable, wordKey));
+    if (rejectIterable) dynamicRejectSet = new Set(Array.from(rejectIterable, wordKey));
+    if (suffixList) {
+      suffixes = Array.from(new Set(UZ_SUFFIXES.concat(suffixList.filter(function (suffix) {
+        return typeof suffix === 'string' && /^[a-z]+$/.test(suffix);
+      })))).sort(function (a, b) {
+        return b.length - a.length;
+      });
+    }
   }
 
   function normalizeApostrophes(str) {
     return String(str || '').replace(APOSTROPHE_RE, "'");
+  }
+
+  function wordKey(str) {
+    return normalizeApostrophes(str).normalize('NFC').toLowerCase();
   }
 
   function isUpper(ch) {
@@ -80,16 +129,35 @@
   }
 
   function inUzLexicon(w) {
-    if (UZ_TRUE_SET.has(w) || (dynamicUzSet && dynamicUzSet.has(w))) return true;
+    if (UZ_TRUE_SET.has(w) || dynamicUzSet.has(w)) return true;
     if ((w.endsWith('kk') || w.endsWith('qq')) && inUzLexicon(w.slice(0, -1))) return true;
     if (w.endsWith('g') && inUzLexicon(w.slice(0, -1) + 'k')) return true;
     if (w.endsWith("g'") && inUzLexicon(w.slice(0, -2) + 'q')) return true;
     return false;
   }
 
+  function findUzbekStem(word, depth) {
+    if (inUzLexicon(word)) return word;
+    if (depth === 0) return null;
+    for (var i = 0; i < suffixes.length; i++) {
+      var suffix = suffixes[i];
+      if (word.length < suffix.length + 2 || !word.endsWith(suffix)) continue;
+      var stem = findUzbekStem(word.slice(0, -suffix.length), depth - 1);
+      if (stem) return stem;
+    }
+    return null;
+  }
+
+  function isForeignWord(word) {
+    return CORE_EN_SET.has(word) || dynamicRejectSet.has(word);
+  }
+
   function analyzeWord(rawWord, customExceptions) {
-    var clean = normalizeApostrophes(rawWord).trim();
-    var low = clean.toLowerCase().replace(/^'+|'+$/g, '');
+    var key = wordKey(rawWord).trim();
+    var low = key.replace(/^'+|'+$/g, '');
+    if (/^[og]'$/.test(key)) {
+      return { convert: true, layer: 'uz-apostrophe', reason: "O‘zbekcha o‘ yoki g‘ harfi aniqlandi" };
+    }
     if (low.length < 2) {
       return { convert: false, layer: 'short', reason: "Juda qisqa belgi" };
     }
@@ -102,46 +170,27 @@
         reason: "Foydalanuvchi istisno ro'yxati"
       };
     }
-    if (low.indexOf("o'") !== -1 || low.indexOf("g'") !== -1) {
-      return { convert: true, layer: 'uz-apostrophe', reason: "O'zbekcha o'/g' tutuq belgisi aniqlandi" };
+    if (SPELLING_EXCEPTIONS.has(key)) {
+      return { convert: false, layer: 'spelling', reason: "Imlo istisnosi" };
+    }
+    var apostrophe = low.indexOf("'");
+    var foreignStem = apostrophe >= 3 && suffixes.includes(low.slice(apostrophe + 1))
+      ? low.slice(0, apostrophe) : low;
+    if (CORE_EN_SET.has(foreignStem) || (!UZ_TRUE_SET.has(low) && (isForeignWord(low) || isForeignWord(foreignStem)))) {
+      return { convert: false, layer: 'foreign-lexicon', reason: "Xorijiy so'z yoki atama himoyalangan" };
+    }
+    if (!UZ_LAT_RE.test(rawWord)) {
+      return { convert: false, layer: 'review', reason: "Yozuvni tekshirish kerak" };
     }
     if (inUzLexicon(low)) {
-      return { convert: true, layer: 'uz-lexicon', reason: "O'zbek tilining asosiy lug'atida tasdiqlangan" };
+      return { convert: true, layer: 'uz-lexicon', reason: "O'zbekcha lug'atda tasdiqlangan" };
     }
-
-    // 4 bosqichli morfologik tahlil
-    var cur = low;
-    for (var step = 0; step < 4; step++) {
-      var dims = ['qina', 'gina', 'kina'];
-      for (var d = 0; d < dims.length; d++) {
-        var dm = dims[d];
-        if (cur.length > dm.length + 2 && cur.endsWith(dm)) {
-          var st = cur.slice(0, -dm.length);
-          if (inUzLexicon(st) || (st.length >= 2 && st[st.length - 1] === st[st.length - 2] && inUzLexicon(st.slice(0, -1)))) {
-            return { convert: true, layer: 'uz-morphology', reason: "O'zbekcha o'zak + -" + dm + " qo'shimchasi" };
-          }
-        }
-      }
-      var peeled = false;
-      for (var i = 0; i < UZ_SUFFIXES.length; i++) {
-        var suf = UZ_SUFFIXES[i];
-        if (cur.length > suf.length + 1 && cur.endsWith(suf)) {
-          var nxt = cur.slice(0, -suf.length);
-          if (inUzLexicon(nxt)) {
-            return { convert: true, layer: 'uz-morphology', reason: "O'zbekcha o'zak (" + nxt + ") + -" + suf + " qo'shimchasi" };
-          }
-          if (nxt.length >= 3) {
-            cur = nxt;
-            peeled = true;
-            break;
-          }
-        }
-      }
-      if (!peeled) break;
+    var stem = findUzbekStem(low, 4);
+    if (stem) {
+      return { convert: true, layer: 'uz-morphology', reason: "O'zbekcha o'zak: " + stem };
     }
-
-    if (CORE_EN_SET.has(low) || (dynamicRejectSet && dynamicRejectSet.has(low))) {
-      return { convert: false, layer: 'foreign-lexicon', reason: "Inglizcha / xalqaro atamalar bazasida himoyalangan" };
+    if (/[og]'/.test(key) && !/^[Oo]['ʻ’‘ʼ´‛′\x60][A-Z]/.test(rawWord)) {
+      return { convert: true, layer: 'uz-apostrophe', reason: "O‘zbekcha o‘ yoki g‘ harfi aniqlandi" };
     }
 
     var engSufs = ['ers', 'ing', 'tion', 'sion', 'ment', 'ness', 'able', 'ible', 'ship', 'hood', 'ware', 'ed', 'er', 'es', 'ly', 's'];
@@ -149,7 +198,7 @@
       var es = engSufs[e];
       if (low.length > es.length + 2 && low.endsWith(es)) {
         var rt = low.slice(0, -es.length);
-        if (CORE_EN_SET.has(rt) || CORE_EN_SET.has(rt + 'e') || (dynamicRejectSet && (dynamicRejectSet.has(rt) || dynamicRejectSet.has(rt + 'e')))) {
+        if (isForeignWord(rt) || isForeignWord(rt + 'e')) {
           return { convert: false, layer: 'foreign-morphology', reason: "Inglizcha o'zak (" + rt + ") + -" + es + " qo'shimchasi" };
         }
       }
@@ -159,30 +208,14 @@
       return { convert: false, layer: 'phonotactic', reason: "O'zbek tiliga xos bo'lmagan harf birikmasi (fonotaktik himoya)" };
     }
 
-    return { convert: true, layer: 'default-uz', reason: "O'zbekcha imlo qoidasi bo'yicha o'giriladi" };
+    return { convert: false, layer: 'review', reason: "Lug‘atda tasdiqlanmadi. Tekshirish kerak." };
   }
 
   function convertOldLatToken(tok) {
-    return tok
-      .replace(/O'/g, 'Ö').replace(/o'/g, 'ö')
-      .replace(/G'/g, 'Ğ').replace(/g'/g, 'ğ')
-      .replace(/SH/g, 'Ş').replace(/Sh/g, 'Ş').replace(/sh/g, 'ş')
-      .replace(/S'H/g, 'SH').replace(/S'h/g, 'Sh').replace(/s'h/g, 'sh')
-      .replace(/CH/g, 'Ç').replace(/Ch/g, 'Ç').replace(/ch/g, 'ç');
-  }
-
-  function oldLatToNewLat(text, opts) {
-    var smartOn = !opts || opts.smart !== false;
-    var customEx = (opts && opts.exceptions) || null;
-    var s = normalizeApostrophes(text);
-    if (!smartOn) {
-      return convertOldLatToken(s);
-    }
-    return s.replace(/[A-Za-z']+/g, function (tok) {
-      var res = analyzeWord(tok, customEx);
-      if (res.customReplacement) return res.customReplacement;
-      if (!res.convert) return tok;
-      return convertOldLatToken(tok);
+    var letters = { o: 'ö', g: 'ğ', s: 'ş', c: 'ç' };
+    return tok.replace(OLD_LAT_PATTERN, function (pair) {
+      var letter = letters[pair[0].toLowerCase()];
+      return isUpper(pair[0]) ? letter.toUpperCase() : letter;
     });
   }
 
@@ -209,7 +242,7 @@
     return out;
   }
 
-  function cyrToOldLat(text) {
+  function cyrToLatin(text, toNew) {
     var CYR_MAP = {
       'А': 'A', 'а': 'a', 'Б': 'B', 'б': 'b', 'В': 'V', 'в': 'v',
       'Г': 'G', 'г': 'g', 'Д': 'D', 'д': 'd', 'Ж': 'J', 'ж': 'j',
@@ -222,12 +255,14 @@
       'Ў': "O'", 'ў': "o'", 'Ы': 'I', 'ы': 'i', 'Э': 'E', 'э': 'e',
       'Ъ': "'", 'ъ': "'"
     };
+    var NEW_CYR_MAP = { 'Ў': 'Ö', 'ў': 'ö', 'Ғ': 'Ğ', 'ғ': 'ğ', 'Ш': 'Ş', 'ш': 'ş', 'Ч': 'Ç', 'ч': 'ç' };
     var out = '';
     for (var i = 0; i < text.length; i++) {
       var ch = text[i];
       var prev = text[i - 1] || '';
       var next = text[i + 1] || '';
       var nextIsUpper = next && isUpper(next);
+      if (toNew && NEW_CYR_MAP[ch]) { out += NEW_CYR_MAP[ch]; continue; }
       if (ch === 'Е' || ch === 'е') {
         var atWordStart = !prev || !/[А-Яа-яЁёЎўҚқҒғҲҳ]/.test(prev);
         var afterVowelOrSign = isCyrVowel(prev) || prev === 'ъ' || prev === 'Ъ' || prev === 'ь' || prev === 'Ь';
@@ -241,7 +276,11 @@
       if (ch === 'Я' || ch === 'я') { out += ch === 'Я' ? (nextIsUpper ? 'YA' : 'Ya') : 'ya'; continue; }
       if (ch === 'Ч' || ch === 'ч') { out += ch === 'Ч' ? (nextIsUpper ? 'CH' : 'Ch') : 'ch'; continue; }
       if (ch === 'Ш' || ch === 'ш') { out += ch === 'Ш' ? (nextIsUpper ? 'SH' : 'Sh') : 'sh'; continue; }
-      if (ch === 'Щ' || ch === 'щ') { out += ch === 'Щ' ? (nextIsUpper ? 'SHCH' : 'Shch') : 'shch'; continue; }
+      if (ch === 'Щ' || ch === 'щ') {
+        out += toNew ? (ch === 'Щ' ? (nextIsUpper ? 'ŞÇ' : 'Şç') : 'şç')
+          : (ch === 'Щ' ? (nextIsUpper ? 'SHCH' : 'Shch') : 'shch');
+        continue;
+      }
       if (ch === 'Ц' || ch === 'ц') {
         out += (isCyrVowel(prev) && isCyrVowel(next))
           ? (ch === 'Ц' ? (nextIsUpper ? 'TS' : 'Ts') : 'ts')
@@ -304,31 +343,136 @@
 
   function detectScript(text) {
     if (!text) return 'oldlat';
-    if (CYR_RE.test(text)) return 'cyr';
+    if (CYR_RE.test(text)) return LAT_RE.test(text) ? 'mixed' : 'cyr';
     if (NEW_LAT_RE.test(text)) return 'newlat';
     return 'oldlat';
   }
 
-  function convert(text, dir, opts) {
+  function cyrillicRuns(text) {
+    return Array.from(text.matchAll(CYR_RUN_RE), function (match) {
+      var uzbek = 0;
+      var foreign = 0;
+      match[0].split(/\s+/).forEach(function (word) {
+        if (RUSSIAN_WORDS.has(wordKey(word))) foreign++;
+        else if (UZ_CYR_LETTER_RE.test(word) || findUzbekStem(wordKey(cyrToLatin(word, false)), 2)) uzbek++;
+      });
+      return { end: match.index + match[0].length, uzbek: uzbek, foreign: foreign };
+    });
+  }
+
+  function exceptionKey(text) {
+    return wordKey(text).trim().replace(/\s+/g, ' ');
+  }
+
+  function makeExceptions(exceptions) {
+    var entries = new Map();
+    if (Array.isArray(exceptions)) {
+      exceptions.forEach(function (item) {
+        if (!item || typeof item.src !== 'string' || !item.src.trim()) return;
+        var key = exceptionKey(item.src);
+        var value = typeof item.dst === 'string' ? item.dst : '';
+        entries.set(key, value.trim() && value.trim() !== item.src.trim() ? value : false);
+      });
+    } else if (exceptions) {
+      Object.keys(exceptions).forEach(function (word) {
+        if (word.trim()) entries.set(exceptionKey(word), exceptions[word]);
+      });
+    }
+    return entries;
+  }
+
+  function conversionPattern(exceptions) {
+    if (exceptions.size === 0) return TOKEN_RE;
+    var source = Array.from(exceptions.keys()).sort(function (a, b) { return b.length - a.length; })
+      .map(function (key) {
+        return key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+          .replace(/ /g, '[^\\S\\r\\n]+').replace(/'/g, APOSTROPHE_CLASS);
+      }).join('|');
+    var inflection = '(?:' + APOSTROPHE_CLASS + '(?:' + suffixes.join('|') + '))?';
+    return new RegExp('(' + PROTECTED_SOURCE + ')|(?<!' + WORD_CHAR + ')(' + source + ')' +
+      inflection + '(?!' + WORD_CHAR + ')|(' + WORD_SOURCE + ')', 'giu');
+  }
+
+  function convertText(text, dir, opts, edits) {
     if (!text) return '';
     var d = dir || 'auto2new';
-    if (d === 'auto2new') {
-      var scr = detectScript(text);
-      if (scr === 'cyr') return oldLatToNewLat(cyrToOldLat(text), { smart: false });
-      return oldLatToNewLat(text, opts);
-    }
-    if (d === 'oldlat2new') return oldLatToNewLat(text, opts);
-    if (d === 'cyr2new') return oldLatToNewLat(cyrToOldLat(text), { smart: false });
-    if (d === 'new2oldlat') return newLatToOldLat(text);
-    if (d === 'new2cyr') return oldLatToCyr(newLatToOldLat(text));
-    if (d === 'cyr2oldlat') return cyrToOldLat(text);
-    if (d === 'oldlat2cyr') return oldLatToCyr(text);
-    return oldLatToNewLat(text, opts);
+    var smart = !opts || opts.smart !== false;
+    var exceptions = makeExceptions(opts && opts.exceptions);
+    var toNew = d !== 'new2oldlat' && d !== 'oldlat2cyr' && d !== 'new2cyr' && d !== 'cyr2oldlat';
+    var auto = d === 'auto2new';
+    var runs = smart && auto && CYR_RE.test(text) ? cyrillicRuns(text) : [];
+    var runIndex = 0;
+    var rawPrefix = 0;
+    var outputPrefix = 0;
+
+    return text.replace(conversionPattern(exceptions), function (raw, protectedText, userMatch, word, offset) {
+      var output = raw;
+      var layer = '';
+      var reason = '';
+      var replacement = userMatch && exceptions.get(exceptionKey(userMatch));
+      if (protectedText) {
+        layer = 'protected';
+        reason = "Havola, manzil yoki kod saqlandi";
+      } else if (userMatch && replacement !== true) {
+        output = typeof replacement === 'string' && replacement ? replacement + raw.slice(userMatch.length) : raw;
+        layer = 'user-exception';
+        reason = "Foydalanuvchi istisnosi";
+      } else if (CYR_RE.test(raw)) {
+        var cyrWord = wordKey(raw).replace(/^'+|'+$/g, '');
+        if (d === 'oldlat2new' || d === 'new2oldlat' || d === 'new2cyr' || d === 'oldlat2cyr') return raw;
+        while (runs[runIndex] && runs[runIndex].end <= offset) runIndex++;
+        var run = runs[runIndex];
+        var uzbekLetter = UZ_CYR_LETTER_RE.test(cyrWord);
+        if (!UZ_CYR_RE.test(cyrWord) || (smart && (RUSSIAN_WORDS.has(cyrWord) || (run && run.foreign && !uzbekLetter && run.foreign >= run.uzbek)))) {
+          layer = 'foreign-cyrillic';
+          reason = "Xorijiy kirill yozuvi saqlandi";
+        } else if (run && !uzbekLetter && !run.uzbek) {
+          layer = 'review';
+          reason = "Kirill yozuvidagi so‘z tilini tekshirish kerak";
+        } else {
+          output = cyrToLatin(raw, toNew);
+          layer = 'cyrillic';
+          reason = "Kirilldan lotinga o‘girildi";
+        }
+      } else if (d === 'new2oldlat') {
+        output = newLatToOldLat(raw);
+      } else if (d === 'new2cyr' || d === 'oldlat2cyr') {
+        output = oldLatToCyr(d === 'new2cyr' ? newLatToOldLat(raw) : raw);
+      } else if (toNew) {
+        var candidate = convertOldLatToken(raw);
+        if (candidate !== raw) {
+          var analysis = smart && replacement !== true ? analyzeWord(raw) : null;
+          if (analysis) {
+            layer = analysis.layer;
+            reason = analysis.reason;
+          }
+          if (!analysis || analysis.convert) output = candidate;
+        }
+      }
+      if (edits && (output !== raw || /^(foreign|protected|user-exception|review|spelling)/.test(layer))) {
+        outputPrefix += offset - rawPrefix;
+        edits.push({ input: raw, output: output, start: outputPrefix, layer: layer, reason: reason });
+        rawPrefix = offset + raw.length;
+        outputPrefix += output.length;
+      }
+      return output;
+    });
+  }
+
+  function convert(text, dir, opts) {
+    return convertText(text, dir, opts);
+  }
+
+  function convertDetailed(text, dir, opts) {
+    var edits = [];
+    return { text: convertText(text, dir, opts, edits), edits: edits };
   }
 
   var api = {
-    version: '2.0.0',
+    version: '2.1.0',
     convert: convert,
+    convertDetailed: convertDetailed,
+    convertWordRaw: convertOldLatToken,
     detectScript: detectScript,
     analyzeWord: analyzeWord,
     shouldConvertWord: function (w) { return analyzeWord(w).convert; },
