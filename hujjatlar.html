@@ -30,8 +30,8 @@
       };
     })();
   </script>
-  <link rel="stylesheet" href="web/scroll-fx.css?v=20261122j" />
-  <link rel="stylesheet" href="web/theme-variants.css?v=20261122j" />
+  <link rel="stylesheet" href="web/scroll-fx.css?v=20261220c" />
+  <link rel="stylesheet" href="web/theme-variants.css?v=20261220c" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta property="og:site_name" content="Alif+" />
   <meta property="og:locale" content="uz_UZ" />
@@ -708,8 +708,8 @@
     window.pdfjsLib = pdfjsLib;
   </script>
   <script src="web/documents.js"></script>
-  <script src="web/trainer.js?v=1"></script>
-  <script src="web/docs-generator.js?v=7"></script>
+  <script src="web/trainer.js?v=20261220c"></script>
+  <script src="web/docs-generator.js?v=8"></script>
   <div id="alifGuideModal" class="alif-guide-backdrop" hidden onclick="if(event.target===this)closeAlifMacGuide()">
     <div class="alif-guide-dialog">
       <div class="alif-guide-head">
@@ -910,7 +910,7 @@
   
   
   
-  <script src="web/theme-variants.js?v=20261122"></script>
+  <script src="web/theme-variants.js?v=20261220c"></script>
   <script src="web/vendor/jszip.min.js"></script>
   <script src="core/alif-core.js"></script>
   <script src="web/converter.js?v=20261122c"></script>
@@ -923,13 +923,10 @@
       if (!mainEl) return;
 
       // Shablon ro'yxati, forma va A4 qog'oz bloklarini aniqlash
-      var gridEl = document.querySelector('#alifDocGrid, .alif-doc-grid, .alif-tpl-grid');
-      var fieldsEl = document.getElementById('alifDocFields');
-      var paperEl = document.getElementById('alifDocPaper');
-
-      var templatesBlock = gridEl ? (gridEl.closest('section, .alif-card') || gridEl) : null;
-      var formBlock = fieldsEl ? (fieldsEl.closest('.alif-card, section') || fieldsEl) : null;
-      var previewBlock = paperEl ? (paperEl.closest('.alif-card, section') || paperEl) : null;
+      var templatesBlock = document.getElementById('alifDocCardsGrid')?.closest('section');
+      var formBlock = mainEl.querySelector('.alif-builder-form-col');
+      var previewBlock = mainEl.querySelector('.alif-builder-preview-col');
+      var narrow = window.matchMedia('(max-width: 860px)');
 
       if (!templatesBlock || !formBlock) return;
 
@@ -971,8 +968,8 @@
           t.setAttribute('aria-selected', active ? 'true' : 'false');
         });
 
-        if (shouldScrollAndFocus) {
-          tabBar.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        if (shouldScrollAndFocus && narrow.matches) {
+          tabBar.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' });
           if (step === 'form') {
             setTimeout(function () {
               var firstInp = formBlock.querySelector('input:not([type="hidden"]):not([disabled]), textarea:not([disabled])');
@@ -996,13 +993,13 @@
 
       // Shablon kartasi tanlanganda avtomatik 2-bosqichga ("To'ldirish") o'tish
       document.addEventListener('click', function (e) {
-        var card = e.target.closest('.alif-doc-card, [data-doc-id], [data-template-id], .alif-tpl-card, .alif-tpl-btn');
-        if (card) {
+        var card = e.target.closest('#alifDocCardsGrid [data-tpl]');
+        if (card && narrow.matches) {
           setTimeout(function () {
             activateStep('form', true);
           }, 60);
         }
-      });
+      }, true);
 
       activateStep('templates', false);
     })();

@@ -46,5 +46,56 @@
     "smart": false,
     "in": "Özbekiston, Ğalaba, Şahar, Çiroyli, ta'lim",
     "out": "Ўзбекистон, Ғалаба, Шаҳар, Чиройли, таълим"
+  },
+  {
+    "dir": "auto2new",
+    "smart": true,
+    "in": "Chrome brauzerida chat ochdim. Ўзбекча матн. Русский: решение.",
+    "out": "Chrome brauzerida chat oçdim. Özbekça matn. Русский: решение."
+  },
+  {
+    "dir": "auto2new",
+    "smart": true,
+    "in": "ChatGPT, Chrome’da, O’Connor, Google Sheets va chorshanba.",
+    "out": "ChatGPT, Chrome’da, O’Connor, Google Sheets va çorşanba."
+  },
+  {
+    "dir": "auto2new",
+    "smart": true,
+    "in": "https://example.com/shahar shahar@example.com o'quvchi@example.com example.uz/shahar @shahar #shahar shahar",
+    "out": "https://example.com/shahar shahar@example.com o'quvchi@example.com example.uz/shahar @shahar #shahar şahar"
+  },
+  {
+    "dir": "cyr2new",
+    "smart": true,
+    "exceptions": [{"src": "Google Sheets", "dst": "Google Sheets"}, {"src": "Shahar", "dst": "Shahar"}, {"src": "Тошкент", "dst": "Toshkent"}],
+    "in": "GOOGLE  SHEETS, SHAHAR, shaharlar, Тошкент шаҳри",
+    "out": "GOOGLE  SHEETS, SHAHAR, şaharlar, Toshkent şahri"
+  },
+  {
+    "dir": "auto2new",
+    "smart": false,
+    "exceptions": [{"src": "Shahar", "dst": "CITY"}],
+    "in": "Shaharʼda shaharlar va https://example.com/Shahar",
+    "out": "CITYʼda şaharlar va https://example.com/Shahar"
+  },
+  {
+    "dir": "auto2new",
+    "smart": true,
+    "in": "Is’hoq, asʼhob, o‘, g‘, Xshunvo va Shahar.",
+    "out": "Is’hoq, asʼhob, ö, ğ, Xshunvo va Şahar."
+  },
+  {
+    "dir": "auto2new",
+    "smart": true,
+    "in": "Русский текст. Новости мира. Салом дунё. Мен бугун мактабга бордим.",
+    "out": "Русский текст. Новости мира. Salom dunyo. Men bugun maktabga bordim."
+  },
+  {
+    "dir": "oldlat2new",
+    "smart": false,
+    "exceptions": {"shahar": false, "choy": "damlama"},
+    "in": "SHAHAR, shaharlar, Choy va O‘zbekiston.",
+    "out": "SHAHAR, şaharlar, damlama va Özbekiston."
   }
 ]

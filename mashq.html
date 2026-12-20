@@ -30,8 +30,8 @@
       };
     })();
   </script>
-  <link rel="stylesheet" href="web/scroll-fx.css?v=20261122j" />
-  <link rel="stylesheet" href="web/theme-variants.css?v=20261122j" />
+  <link rel="stylesheet" href="web/scroll-fx.css?v=20261220c" />
+  <link rel="stylesheet" href="web/theme-variants.css?v=20261220c" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta property="og:site_name" content="Alif+" />
   <meta property="og:locale" content="uz_UZ" />
@@ -85,21 +85,36 @@
           <div><span class="alif-trainer-badge">Tez yozish trenajyori · WPM</span><h1 class="alif-trainer-title">Yangi alifboda yozish tezligingizni sinang</h1></div>
           <div class="alif-mt-toolbar">
             <div class="alif-mt-group" id="alifTrFocusOpts">
-              <button type="button" class="alif-mt-opt is-active" data-focus="special" onclick="setAlifTrFocus('special')">🎯 O', G', Sh, Ch</button>
-              <button type="button" class="alif-mt-opt" data-focus="all" onclick="setAlifTrFocus('all')">📚 Aralash</button>
-              <button type="button" class="alif-mt-opt" data-focus="errors" onclick="setAlifTrFocus('errors')">⚠ Xato harflar</button>
+              <button type="button" class="alif-mt-opt is-active" aria-pressed="true" data-focus="special" onclick="setAlifTrFocus('special')">🎯 Ö, Ğ, Ş, Ç</button>
+              <button type="button" class="alif-mt-opt" aria-pressed="false" data-focus="all" onclick="setAlifTrFocus('all')">📚 Aralash</button>
+              <button type="button" class="alif-mt-opt" aria-pressed="false" data-focus="errors" onclick="setAlifTrFocus('errors')">⚠ Xato harflar</button>
             </div>
             <span class="alif-mt-sep"></span>
-            <div class="alif-mt-group"><button type="button" class="alif-mt-opt is-active" data-mode="time" onclick="setAlifTrMode('time')">⏱ Vaqt</button><button type="button" class="alif-mt-opt" data-mode="words" onclick="setAlifTrMode('words')">📝 So'zlar</button></div>
+            <div class="alif-mt-group"><button type="button" class="alif-mt-opt is-active" aria-pressed="true" data-mode="time" onclick="setAlifTrMode('time')">⏱ Vaqt</button><button type="button" class="alif-mt-opt" aria-pressed="false" data-mode="words" onclick="setAlifTrMode('words')">📝 So'zlar</button></div>
             <span class="alif-mt-sep"></span>
-            <div class="alif-mt-group" id="alifTrTimeOpts"><button type="button" class="alif-mt-opt is-active" data-val="30" onclick="setAlifTrVal(30)">30s</button><button type="button" class="alif-mt-opt" data-val="60" onclick="setAlifTrVal(60)">1 min</button></div>
-            <div class="alif-mt-group" id="alifTrWordOpts" hidden><button type="button" class="alif-mt-opt is-active" data-val="30" onclick="setAlifTrVal(30)">30</button><button type="button" class="alif-mt-opt" data-val="50" onclick="setAlifTrVal(50)">50</button><button type="button" class="alif-mt-opt" data-val="100" onclick="setAlifTrVal(100)">100</button></div>
+            <div class="alif-mt-group" id="alifTrTimeOpts"><button type="button" class="alif-mt-opt is-active" aria-pressed="true" data-val="30" onclick="setAlifTrVal(30)">30s</button><button type="button" class="alif-mt-opt" aria-pressed="false" data-val="60" onclick="setAlifTrVal(60)">1 min</button></div>
+            <div class="alif-mt-group" id="alifTrWordOpts" hidden><button type="button" class="alif-mt-opt is-active" aria-pressed="true" data-val="30" onclick="setAlifTrVal(30)">30</button><button type="button" class="alif-mt-opt" aria-pressed="false" data-val="50" onclick="setAlifTrVal(50)">50</button><button type="button" class="alif-mt-opt" aria-pressed="false" data-val="100" onclick="setAlifTrVal(100)">100</button></div>
+            <span class="alif-mt-sep"></span>
+            <div class="alif-mt-group" role="group" aria-label="Yozish usuli">
+              <button type="button" class="alif-mt-opt is-active" aria-pressed="true" data-tr-input-mode="assisted" onclick="setAlifTrInputMode(true)">Yordamchi yozuv</button>
+              <button type="button" class="alif-mt-opt" aria-pressed="false" data-tr-input-mode="direct" onclick="setAlifTrInputMode(false)">Bevosita yozuv</button>
+            </div>
           </div>
         </div>
         <div class="alif-mt-status-bar"><div class="alif-mt-counter" id="trCounter">30s</div><div class="alif-mt-live-stats"><span>Tezlik: <strong id="trWpm">0 WPM</strong></span><span>Aniqlik: <strong id="trAcc">100%</strong></span><span>Rekord: <strong id="trBest" class="is-best">—</strong></span></div></div>
-        <div class="alif-mt-stage" id="trStage" onclick="focusAlifTrainer()"><input type="text" id="trHiddenInput" class="alif-mt-hidden-input" autocomplete="off" spellcheck="false" / aria-label="Mashq matnini kiritish maydoni"><div class="alif-mt-viewport"><div class="alif-mt-words" id="trWords"></div></div><div class="alif-mt-focus-hint">Yozishni boshlash uchun bosing (o', g', sh, ch → ö, ğ, ş, ç)</div></div>
-        <div class="alif-mt-actions"><button type="button" class="alif-trainer-btn" onclick="resetAlifTrainer()">↻ Yangilash (Tab)</button></div>
-        <div id="trResultBanner" class="alif-trainer-result" hidden><div id="trResultText"></div><button type="button" class="alif-hero-btn-primary" onclick="resetAlifTrainer()">Yana bir sinov →</button></div>
+        <div class="alif-mt-stage" id="trStage" onclick="focusAlifTrainer()">
+          <input type="text" id="trHiddenInput" class="alif-mt-hidden-input" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Mashq matnini kiritish maydoni" aria-describedby="trInputHint">
+          <div class="alif-mt-viewport"><div class="alif-mt-words" id="trWords"></div></div>
+          <div class="alif-mt-focus-hint" id="trInputHint">Boshlash uchun bosing. o‘, g‘, sh, ch yozsangiz, ular ö, ğ, ş, ç ga o‘giriladi.</div>
+        </div>
+        <div class="alif-mt-actions"><button type="button" class="alif-trainer-btn" onclick="resetAlifTrainer()">↻ Yangilash (Esc)</button></div>
+        <div id="trResultBanner" class="alif-trainer-result" hidden>
+          <div id="trResultText" role="status"></div>
+          <div class="alif-tr-result-actions">
+            <button type="button" id="alifDownloadStoryPngBtn" class="alif-trainer-btn">PNG yuklash</button>
+            <button type="button" class="alif-hero-btn-primary" onclick="resetAlifTrainer()">Yana bir sinov →</button>
+          </div>
+        </div>
       </div>
       <div class="alif-tr-errors-wrap" id="alifTrErrorsWrap">
         <div class="alif-tr-errors-head">
@@ -117,7 +132,7 @@
       <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px;">
         <div>
           <strong style="font-size:15px;">Shaxsiy natijalar (brauzerda saqlanadi)</strong>
-          <p style="margin:2px 0 0; font-size:13px; color:var(--muted);">Har bir yakunlangan mashqdan so'ng eng yaxshi tezligingiz avtomatik yangilanadi.</p>
+          <p style="margin:2px 0 0; font-size:13px; color:var(--muted);">Rekord uchun kamida 70% aniqlik kerak.</p>
         </div>
         <div style="display:flex; gap:18px; flex-wrap:wrap;">
           <div><small style="color:var(--muted); display:block;">Eng yaxshi WPM</small><strong id="alifBestWpm" style="font-size:20px; color:var(--indigo);">0</strong></div>
@@ -596,8 +611,8 @@
     window.pdfjsLib = pdfjsLib;
   </script>
   
-  <script src="web/trainer.js?v=1"></script>
-  <script src="web/docs-generator.js?v=3"></script>
+  <script src="web/trainer.js?v=20261220c"></script>
+  <script src="web/docs-generator.js?v=8"></script>
   <div id="alifGuideModal" class="alif-guide-backdrop" hidden onclick="if(event.target===this)closeAlifMacGuide()">
     <div class="alif-guide-dialog">
       <div class="alif-guide-head">
@@ -798,7 +813,7 @@
   
   
   
-  <script src="web/theme-variants.js?v=20261122"></script>
+  <script src="web/theme-variants.js?v=20261220c"></script>
   <div id="alifAriaLive" class="alif-sr-only" aria-live="polite" aria-atomic="true"></div>
   <script src="core/alif-core.js"></script>
   <script src="web/nav-drawer.js?v=20261122j"></script>
@@ -810,6 +825,6 @@
       });
     }
   </script>
-  <script src="web/share-card.js?v=1"></script>
+  <script src="web/share-card.js?v=20261220c"></script>
 </body>
 </html>

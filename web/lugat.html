@@ -81,8 +81,8 @@
     </div>
 
     <div class="card">
-      <h1>Qaysi söz özbekça ekanini biladi</h1>
-      <p class="sub">Har bir söz 4 bosqichdan ötadi: Naqş → Xorijiy filtr (10 055) → Özbekça luğat → Morfologiya (400+ qöşimça).</p>
+      <h1>So‘z va gap tahlili</h1>
+      <p class="sub">Konverter o‘zak, qo‘shimcha va yonidagi so‘zlarga qarab qaror qiladi.</p>
       <div class="chips" id="sampleChips">
         <button type="button" class="chip active" data-w="shahar">shahar</button>
         <button type="button" class="chip" data-w="shower">shower</button>
@@ -92,12 +92,12 @@
         <button type="button" class="chip" data-w="o'zbekistonliklar">o'zbekistonliklar</button>
         <button type="button" class="chip" data-w="switch">switch</button>
       </div>
-      <input id="wordInput" class="input-box" value="shahar" placeholder="Istalgan sözni kiriting (masalan: o'quvchilarimiz, chat, g'alaba)..." / aria-label="Tekshiriladigan so'zni kiriting">
+      <input id="wordInput" class="input-box" value="shahar" placeholder="Istalgan sözni kiriting (masalan: o'quvchilarimiz, chat, g'alaba)..." aria-label="Tekshiriladigan so‘z yoki gapni kiriting">
       <div class="stages">
         <div class="stage" id="st-naqsh"><b>1. Naqş</b><span>sh, ch, o', g' bormi?</span></div>
         <div class="stage" id="st-filtr"><b>2. Xorijiy kutubxona</b><span>Inglizça va IT istisnolar</span></div>
         <div class="stage" id="st-lugat"><b>3. Luğat bazasi</b><span>Özbekça söz va özaklar</span></div>
-        <div class="stage" id="st-morfologiya"><b>4. Morfologiya</b><span>400+ qöşimcha tahlili</span></div>
+        <div class="stage" id="st-morfologiya"><b>4. Morfologiya</b><span>O‘zak, qo‘shimcha va kontekst</span></div>
       </div>
       <div class="res-banner">
         <div>
@@ -117,7 +117,8 @@
     </div>
   </div>
 
-  <script src="smart-engine.js?v=20261121b"></script>
+  <script src="../core/alif-core.js?v=20261220c"></script>
+  <script src="smart-engine.js?v=20261220c"></script>
   <script>
     (function () {
       var mode = document.documentElement.getAttribute("data-theme") || "light";

@@ -647,11 +647,12 @@ input:focus, textarea:focus, select:focus {
   margin-bottom: 12px;
   border-bottom: 1px solid var(--border);
 }
-.alif-diff-legend { display: flex; gap: 14px; font-size: 12px; color: var(--muted); }
+.alif-diff-legend { display: flex; flex-wrap: wrap; gap: 8px 14px; font-size: 12px; color: var(--muted); }
 .alif-leg-item { display: inline-flex; align-items: center; gap: 5px; }
-.alif-leg-conv, .alif-leg-kept { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.alif-leg-conv, .alif-leg-kept, .alif-leg-review { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
 .alif-leg-conv { background: rgba(99, 102, 241, 0.35); border: 1px solid var(--indigo); }
 .alif-leg-kept { background: rgba(13, 148, 136, 0.25); border-bottom: 2px solid var(--teal); }
+.alif-leg-review { background: rgba(245, 158, 11, 0.25); border-bottom: 2px dotted #b45309; }
 .alif-diff-box {
   font-size: 15px;
   line-height: 1.75;
@@ -674,6 +675,34 @@ html[data-theme="dark"] .alif-diff-ch {
 .alif-diff-kept {
   border-bottom: 2px solid var(--teal);
   padding-bottom: 1px;
+}
+.alif-diff-review { border-bottom: 2px dotted #b45309; padding-bottom: 1px; }
+.alif-review-token { appearance: none; font: inherit; color: inherit; background-color: transparent; border: 0; padding: 0; cursor: pointer; }
+.alif-review-token.alif-diff-review { color: var(--text); text-decoration: underline wavy #d97706; text-underline-offset: 4px; border: 0; }
+.alif-review-token.alif-diff-ch { color: var(--indigo); background: rgba(99, 102, 241, .13); }
+.alif-review-token:focus-visible { outline: 2px solid var(--indigo); outline-offset: 3px; }
+.alif-review-form { margin-top: 14px; padding: 14px; border: 1px solid var(--border); border-radius: 12px; }
+.alif-review-form p { margin-block: 4px 10px; color: var(--muted); }
+.alif-review-form label { display: block; margin-top: 10px; font-size: .875rem; }
+.alif-review-form input { display: block; max-width: 32ch; width: 100%; margin: 4px 0 10px; }
+.alif-review-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.alif-review-form [hidden] { display: none; }
+
+#alifConverter .alif-dir-group { min-width: 0; max-width: 100%; }
+#alifDirection { min-width: 0; max-width: 100%; }
+#alifTrainer .alif-mt-toolbar { flex-wrap: wrap; max-width: 100%; }
+#alifTrainer .alif-mt-words { color: #a1a7b2; overflow-wrap: anywhere; }
+#alifTrainer .mt-ch.is-extra { color: #fca5a5; }
+.alif-tr-result-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+@media (max-width: 540px) {
+  #alifTrainer .alif-mt-sep { display: none; }
+  #alifTrainer .alif-mt-opt { min-height: 38px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #alifTrainer .alif-mt-words { transition: none; }
+  #alifTrainer .mt-caret { animation: none; }
 }
 
 /* ── MOBIL MENYU (DRAWER) VA KICHIK EKRAN MOSLASHUVI ── */
@@ -1309,16 +1338,21 @@ button:disabled {
   color: var(--text) !important;
 }
 .alif-doc-sheet {
-  padding: 34px 36px;
+  padding: var(--alif-page-margin, 9.524%);
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 210mm;
+  margin-inline: auto;
+  aspect-ratio: 210 / 297;
   border-radius: 12px;
   background: #ffffff;
   color: #111827;
   border: 1px solid #d1d5db;
   box-shadow: 0 8px 24px rgba(15, 23, 42, 0.07);
   font-family: "Times New Roman", Georgia, serif;
-  min-height: 460px;
-  transition: padding 0.18s ease;
+  overflow-wrap: anywhere;
 }
+.alif-paper-hf-bot[hidden] { display: none; }
 .alif-paper-hf-top {
   text-align: right;
   font-size: 12px;

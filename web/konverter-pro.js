@@ -13,6 +13,7 @@
     var badgeEl = document.getElementById('alifDetectedBadge');
     var SCRIPT_NAMES = {
       cyr: 'Aniqlangan: Kirill → Yangi alifbo',
+      mixed: 'Aniqlangan: aralash yozuv (kirill va lotin)',
       oldlat: 'Aniqlangan: Eski lotin → Yangi alifbo',
       newlat: 'Matn allaqachon yangi alifboda (Ö, Ğ, Ş, Ç)'
     };
@@ -44,35 +45,6 @@
       } else {
         badgeEl.classList.remove('is-warn');
         badgeEl.textContent = SCRIPT_NAMES[det] || 'Aniqlangan: Avtomatik';
-      }
-    }
-
-    // ── B. HARFLAR KESIMIDAGI MINI-STATISTIKA ──
-    var elO = document.getElementById('statCntO');
-    var elG = document.getElementById('statCntG');
-    var elS = document.getElementById('statCntS');
-    var elC = document.getElementById('statCntC');
-    var elF = document.getElementById('statCntForeign');
-
-    function updateLetterStats() {
-      var raw = inputEl.value || '';
-      var out = outputEl.value || '';
-      if (elO) elO.textContent = (out.match(/[Öö]/g) || []).length;
-      if (elG) elG.textContent = (out.match(/[Ğğ]/g) || []).length;
-      if (elS) elS.textContent = (out.match(/[Şş]/g) || []).length;
-      if (elC) elC.textContent = (out.match(/[Çç]/g) || []).length;
-
-      if (elF) {
-        var kept = 0;
-        var tokens = out.split(/\s+/);
-        for (var i = 0; i < tokens.length; i++) {
-          var tok = tokens[i].replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9]+$/g, '');
-          if (!tok || tok.length < 3) continue;
-          if (/^[A-Za-z0-9'-]+$/.test(tok) && /(sh|ch|th|tion|oo|ee|w|ph|ck)/i.test(tok) && raw.indexOf(tok) !== -1) {
-            kept++;
-          }
-        }
-        elF.textContent = kept;
       }
     }
 
@@ -144,13 +116,11 @@
     inputEl.addEventListener('input', function () {
       pushHistory(false);
       updateScriptDetection();
-      setTimeout(updateLetterStats, 15);
     });
 
     dirEl.addEventListener('change', function () {
       pushHistory(true);
       updateScriptDetection();
-      setTimeout(updateLetterStats, 25);
     });
 
     // ── D. KENGAYTIRILGAN DRAG & DROP (BIR VA KO'P FAYLLI BATCH) ──
@@ -158,6 +128,7 @@
     var batchTitle = document.getElementById('alifBatchTitle');
     var batchList = document.getElementById('alifBatchList');
     var batchResults = [];
+    var batchRequest = 0;
 
     function escapeXml(str) {
       return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -171,7 +142,7 @@
       }).join('');
       var docXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
         '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>' +
-        paras + '</w:body></w:document>';
+        paras + '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr></w:body></w:document>';
       var contentTypes = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
         '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
         '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
@@ -257,8 +228,8 @@
         var baseName = item.name.replace(/\.[^.]+$/, '');
         return '<div class="alif-batch-item">' +
           '<div class="alif-batch-info">' +
-            '<strong>' + baseName + '_alifplus</strong>' +
-            '<span>' + item.changes + ' ta yangi harf · ' + item.converted.length + ' belgi</span>' +
+            '<strong>' + escapeXml(baseName) + '_alifplus</strong>' +
+            '<span>' + item.changes + ' ta o‘zgarish · ' + item.converted.length + ' belgi</span>' +
           '</div>' +
           '<div class="alif-batch-item-btns">' +
             '<button type="button" class="alif-mini-btn" data-bidx="' + idx + '" data-bact="preview">Ko‘rish</button>' +
@@ -269,31 +240,43 @@
       }).join('');
     }
 
+    function updateBatchConversion(item) {
+      var result = window.AlifConverterPage.convert(item.raw);
+      item.converted = result.text;
+      item.changes = result.edits.filter(function (edit) { return edit.input !== edit.output; }).length;
+    }
+
+    window.addEventListener('alif-conversion-settings', function () {
+      if (!batchResults.length) return;
+      batchResults.forEach(updateBatchConversion);
+      renderBatchList();
+    });
+
     async function processMultipleFiles(files) {
       var list = Array.from(files).slice(0, 15);
-      if (list.length === 0) return;
+      if (!list.length) return;
+      var request = ++batchRequest;
       batchResults = [];
       if (batchPanel) batchPanel.hidden = false;
-      if (batchTitle) batchTitle.textContent = list.length + ' ta fayl qayta ishlanmoqda...';
-      if (batchList) batchList.innerHTML = '';
+      if (batchTitle) batchTitle.textContent = list.length + ' ta fayl o‘qilmoqda…';
+      if (batchList) batchList.textContent = '';
 
+      var results = [];
       for (var i = 0; i < list.length; i++) {
-        var f = list[i];
-        var raw = await extractFileText(f);
-        var conv = (window.Alif && typeof window.Alif.convert === 'function')
-          ? window.Alif.convert(raw, dirEl.value, { smart: (document.getElementById('alifSmartProtect') ? document.getElementById('alifSmartProtect').checked : true) })
-          : raw;
-        var changes = (conv.match(/[ÖöĞğŞşÇç]/g) || []).length;
-        batchResults.push({ name: f.name, raw: raw, converted: conv, changes: changes });
+        var file = list[i];
+        try {
+          results.push({ name: file.name, raw: await extractFileText(file) });
+        } catch (error) {
+          results.push({ name: file.name, raw: '[Faylni o‘qib bo‘lmadi]' });
+        }
+        if (request !== batchRequest) return;
       }
-
-      // Birinchi faylni asosiy oynada ham ko'rsatish
-      if (batchResults[0]) {
-        pushHistory(true);
-        inputEl.value = batchResults[0].raw;
-        inputEl.dispatchEvent(new Event('input', { bubbles: true }));
-        pushHistory(true);
-      }
+      batchResults = results;
+      batchResults.forEach(updateBatchConversion);
+      pushHistory(true);
+      inputEl.value = batchResults[0].raw;
+      inputEl.dispatchEvent(new Event('input', { bubbles: true }));
+      pushHistory(true);
       renderBatchList();
     }
 
@@ -323,8 +306,9 @@
       zipBtn.addEventListener('click', async function () {
         if (!batchResults.length || !window.JSZip) return;
         var zip = new window.JSZip();
-        for (var i = 0; i < batchResults.length; i++) {
-          var it = batchResults[i];
+        var items = batchResults.map(function (item) { return Object.assign({}, item); });
+        for (var i = 0; i < items.length; i++) {
+          var it = items[i];
           var bName = it.name.replace(/\.[^.]+$/, '') + '_alifplus';
           zip.file(bName + '.txt', it.converted);
           var dBlob = await createDocxBlob(it.converted);
@@ -350,6 +334,7 @@
     var clearBatchBtn = document.getElementById('alifBatchClear');
     if (clearBatchBtn) {
       clearBatchBtn.addEventListener('click', function () {
+        batchRequest++;
         batchResults = [];
         renderBatchList();
       });
@@ -361,12 +346,12 @@
         if (fileInput.files && fileInput.files.length > 1) {
           e.stopImmediatePropagation();
           processMultipleFiles(fileInput.files);
+          fileInput.value = '';
         } else if (fileInput.files && fileInput.files.length === 1) {
           pushHistory(true);
           setTimeout(function () {
             pushHistory(true);
             updateScriptDetection();
-            updateLetterStats();
           }, 250);
         }
       }, true);
@@ -394,18 +379,11 @@
       var files = e.dataTransfer && e.dataTransfer.files;
       if (!files || !files.length) return;
       e.preventDefault();
-      if (files.length > 1) {
-        e.stopImmediatePropagation();
-        processMultipleFiles(files);
-      } else if (!dropzone || !dropzone.contains(e.target)) {
-        // Dropzone tashqarisiga 1 ta fayl tashlansa, uni fileInput ga uzatish
-        e.stopImmediatePropagation();
-        processMultipleFiles(files);
-      }
+      e.stopImmediatePropagation();
+      processMultipleFiles(files);
     }, true);
 
     updateScriptDetection();
-    updateLetterStats();
     syncUndoRedoBtns();
   }
 

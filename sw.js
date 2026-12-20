@@ -1,4 +1,4 @@
-const CACHE_NAME = 'alifplus-v20261122j';
+const CACHE_NAME = 'alifplus-v20261220c';
 const CORE_ASSETS = [
   '/',
   '/index.html',
@@ -11,9 +11,20 @@ const CORE_ASSETS = [
   '/icon.png',
   '/manifest.webmanifest',
   '/core/alif-core.js',
+  '/core/alif-core.js?v=20261220c',
   '/web/converter.css?v=20261122j',
-  '/web/scroll-fx.css?v=20261122j',
-  '/web/theme-variants.css?v=20261122j',
+  '/web/scroll-fx.css?v=20261220c',
+  '/web/scroll-fx.js?v=20261220c',
+  '/web/theme-variants.css?v=20261220c',
+  '/web/theme-variants.js?v=20261220c',
+  '/web/docs-generator.js?v=8',
+  '/web/converter.js?v=20261220',
+  '/web/smart-engine.js?v=20261220c',
+  '/web/data/language-profile.json?v=3',
+  '/web/converter-ui.js?v=20261220c',
+  '/web/konverter-pro.js?v=20261220c',
+  '/web/trainer.js?v=20261220c',
+  '/web/share-card.js?v=20261220c',
   '/web/nav-drawer.js?v=20261122j',
   '/web/telegram-compat.js?v=20261122j'
 ];

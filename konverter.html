@@ -30,8 +30,8 @@
       };
     })();
   </script>
-  <link rel="stylesheet" href="web/scroll-fx.css?v=20261122j" />
-  <link rel="stylesheet" href="web/theme-variants.css?v=20261122j" />
+  <link rel="stylesheet" href="web/scroll-fx.css?v=20261220c" />
+  <link rel="stylesheet" href="web/theme-variants.css?v=20261220c" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta property="og:site_name" content="Alif+" />
   <meta property="og:locale" content="uz_UZ" />
@@ -82,10 +82,10 @@
   <section class="alif-container" style="padding: 28px 0 12px;">
     <div class="alif-hero-pill" style="margin-bottom:10px;">
       <span class="alif-hero-pill-dot"></span>
-      <span>340 000+ o'zbekcha so'z · 40 000+ xorijiy istisno himoyasi</span>
+      <span id="alifDictionaryStatus" role="status">Lug‘atlar yuklanmoqda…</span>
     </div>
     <h1 style="font-size:clamp(26px, 4vw, 38px); margin:0 0 8px;">Matn va hujjat konverteri</h1>
-    <p style="margin:0; color:var(--muted); max-width:680px;">Kirill yoki eski lotin matnlarini, Word (.docx), PDF va TXT fayllarni formatini buzmasdan yangi alifboga o'giring.</p>
+    <p style="margin:0; color:var(--muted); max-width:680px;">Kirill yoki eski lotin matnlarini, Word (.docx), PDF va TXT fayllardan matn olib, yangi alifboga o‘giring.</p>
   </section>
 <section id="alifConverter" class="alif-container">
       <div class="alif-card">
@@ -101,10 +101,10 @@
             <label for="alifDirection" class="alif-label-inline">Yo'nalish:</label>
             <select id="alifDirection" class="alif-select" aria-label="O'girish yo'nalishi">
               <option value="auto2new" selected>Avtomatik (Kirill / Eski lotin → Yangi alifbo)</option>
-              <option value="oldlat2new">Eski lotin (o' g' sh ch) → Yangi alifbo (o' g' sh ch)</option>
-              <option value="cyr2new">Kirill (ў ғ ш ч) → Yangi alifbo (o' g' sh ch)</option>
-              <option value="new2oldlat">Yangi alifbo (o' g' sh ch) → Eski lotin (o' g' sh ch)</option>
-              <option value="new2cyr">Yangi alifbo (o' g' sh ch) → Kirill (ў ғ ш ч)</option>
+              <option value="oldlat2new">Eski lotin (o' g' sh ch) → Yangi alifbo (ö ğ ş ç)</option>
+              <option value="cyr2new">Kirill (ў ғ ш ч) → Yangi alifbo (ö ğ ş ç)</option>
+              <option value="new2oldlat">Yangi alifbo (ö ğ ş ç) → Eski lotin (o' g' sh ch)</option>
+              <option value="new2cyr">Yangi alifbo (ö ğ ş ç) → Kirill (ў ғ ш ч)</option>
               <option value="cyr2oldlat">Kirill → Eski lotin</option>
               <option value="oldlat2cyr">Eski lotin → Kirill</option>
             </select>
@@ -113,7 +113,7 @@
 
           <div class="alif-toolbar-actions">
             <label class="alif-protect-pill" title="Inglizcha va xalqaro atamalarni (chat, YouTube, IT) buzmasdan saqlaydi">
-              <input type="checkbox" id="alifSmartProtect" checked onchange="document.getElementById('alifInput') && document.getElementById('alifInput').dispatchEvent(new Event('input'))" />
+              <input type="checkbox" id="alifSmartProtect" checked />
               <span>🛡 Xorijiy so‘z himoyasi</span>
             </label>
             <button type="button" id="alifBtnExceptions" class="alif-btn alif-btn-ghost" title="o'zgarmaydigan so'zlar ro'yxati">
@@ -123,7 +123,7 @@
         </div>
 
         <div id="alifDropzone" class="alif-dropzone" tabindex="0" role="button" aria-label="Word, PDF yoki TXT fayl yuklash">
-          <input type="file" id="alifFileInput" multiple accept=".txt,.docx,.pdf,text/plain,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden / aria-label="Word yoki PDF fayl tanlash">
+          <input type="file" id="alifFileInput" multiple accept=".txt,.docx,.pdf,text/plain,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden aria-label="Word yoki PDF fayl tanlash">
           <div class="alif-dropzone-content">
             <span class="alif-drop-icon">📄</span>
             <div>
@@ -175,7 +175,7 @@
 
           <div class="alif-pane">
             <div class="alif-pane-head">
-              <span class="alif-pane-title">Natija (Yangi alifbo: O', G', Sh, Ch)</span>
+              <span class="alif-pane-title">Natija</span>
               <div class="alif-pane-tools">
                 <button type="button" id="alifBtnSwap" class="alif-mini-btn" title="Natijani chap oynaga o'tkazish">⇄ Almashtirish</button>
                 <button type="button" id="alifBtnCopy" class="alif-mini-btn alif-mini-primary">Nusxa olish</button>
@@ -217,15 +217,28 @@
     <div class="alif-diff-panel" id="alifVisualDiffWrap">
       <div class="alif-diff-panel-head">
         <div>
-          <strong>O'zgarishlarni rangli tekshirish (Visual Diff)</strong>
+          <strong>Natijani tekshirish</strong>
           <span id="alifDiffSummary" style="margin-left:10px; font-size:12.5px; color:var(--muted);">Matn kiriting — o'zgarg'an harflar rang bilan ajratiladi</span>
         </div>
         <div class="alif-diff-legend">
-          <span class="alif-leg-item"><i class="alif-leg-conv"></i> O'girilgan harf</span>
-          <span class="alif-leg-item"><i class="alif-leg-kept"></i> Saqlangan xorijiy so'z</span>
+          <span class="alif-leg-item"><i class="alif-leg-conv"></i> O‘zgargan</span>
+          <span class="alif-leg-item"><i class="alif-leg-kept"></i> Saqlangan</span>
+          <span class="alif-leg-item"><i class="alif-leg-review"></i> Tekshirish kerak</span>
         </div>
       </div>
       <div id="alifVisualDiffBox" class="alif-diff-box">Matn kiritilganda natija tahlili shu yerda ko'rinadi...</div>
+      <form id="alifReviewForm" class="alif-review-form" hidden>
+        <strong id="alifReviewWord"></strong>
+        <p id="alifReviewReason"></p>
+        <div id="alifReviewOptions" class="alif-review-actions"></div>
+        <label for="alifReviewValue">To‘g‘ri yozilishi</label>
+        <input id="alifReviewValue" class="alif-modal-input" maxlength="100" required autocomplete="off" />
+        <div class="alif-review-actions">
+          <button type="submit" class="alif-mini-btn alif-mini-primary">Matnga qo‘llash</button>
+          <button type="button" id="alifReviewClose" class="alif-mini-btn">Yopish</button>
+          <a id="alifReviewSend" class="alif-mini-btn" target="_blank" rel="noopener noreferrer" hidden>GitHub orqali taklif yuborish</a>
+        </div>
+      </form>
     </div>
   </section>
 
@@ -565,11 +578,11 @@
     })();
   </script>
     
-<script src="web/smart-engine.js?v=20261122c"></script>
+<script src="core/alif-core.js?v=20261220c"></script>
+  <script src="web/smart-engine.js?v=20261220c"></script>
   <script src="web/vendor/jszip.min.js"></script>
-  <script src="core/alif-core.js"></script>
-  <script src="web/converter.js?v=20261122c"></script>
-  <script src="web/converter-ui.js?v=20261122c"></script>
+  <script src="web/converter.js?v=20261220"></script>
+  <script src="web/converter-ui.js?v=20261220c"></script>
     
   <script type="module">
     import * as pdfjsLib from './web/vendor/pdf.min.mjs';
@@ -777,38 +790,10 @@
   
   
   
-  <script src="web/test-engine.js"></script>
-  <script src="web/konverter-pro.js?v=20261122c"></script>
-  <script src="web/theme-variants.js?v=20261122"></script>
+  <script src="web/konverter-pro.js?v=20261220c"></script>
+  <script src="web/theme-variants.js?v=20261220c"></script>
   <div id="alifAriaLive" class="alif-sr-only" aria-live="polite" aria-atomic="true"></div>
   <script src="web/nav-drawer.js?v=20261122j"></script>
-  <script>
-    (function () {
-      var dropEl = document.getElementById('alifDropZone') || document.querySelector('.alif-dropzone, [data-file-upload]');
-      var textAreaEl = document.getElementById('alifInput');
-      if (!dropEl || !textAreaEl) return;
-      var fileBlock = dropEl.closest('section, .alif-card') || dropEl;
-      var textBlock = textAreaEl.closest('section, .alif-card') || textAreaEl;
-      if (fileBlock && textBlock && fileBlock !== textBlock) {
-        // Agar fayl bloki matn blokidan yuqorida tursa, matn blokidan keyinga o'tkazish
-        if (fileBlock.compareDocumentPosition(textBlock) & Node.DOCUMENT_POSITION_FOLLOWING) {
-          textBlock.parentNode.insertBefore(fileBlock, textBlock.nextSibling);
-        }
-        // Fayl blokini buklanadigan <details> ichiga o'rash
-        if (!fileBlock.closest('details.alif-file-accordion')) {
-          var det = document.createElement('details');
-          det.className = 'alif-file-accordion';
-          if (window.innerWidth > 860) det.setAttribute('open', '');
-          var sum = document.createElement('summary');
-          sum.className = 'alif-file-accordion-sum';
-          sum.innerHTML = '<span>📄 Word (.docx), PDF yoki TXT fayl o'girish</span><span class="alif-acc-hint">Ochish / Yopish ▾</span>';
-          fileBlock.parentNode.insertBefore(det, fileBlock);
-          det.appendChild(sum);
-          det.appendChild(fileBlock);
-        }
-      }
-    })();
-  </script>
   <script src="web/telegram-compat.js?v=20261122j"></script>
   <script id="alifKonvMobileBar">
     (function () {

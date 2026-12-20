@@ -7,15 +7,15 @@
   <meta name="description" content="Alif+ qaysi so'zlarni o'giradi, nega inglizcha atamalar saqlanadi va xato topilganda qanday xabar berish mumkin?" />
   <link rel="canonical" href="https://alifplus.uz/ishonch.html" />
   <meta property="og:title" content="Ishonch va aniqlik qoidalari — Alif+" />
-  <meta property="og:description" content="Alif+ 4 qatlamli tahlil tizimi, xorijiy so'zlar himoyasi va xato haqida xabar berish sahifasi." />
+  <meta property="og:description" content="Alif+ konverteri, xorijiy so‘zlar himoyasi va xato haqida xabar berish." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://alifplus.uz/ishonch.html" />
   <meta property="og:site_name" content="Alif+" />
   <meta property="og:locale" content="uz_UZ" />
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="stylesheet" href="web/converter.css?v=20261122j" />
-  <link rel="stylesheet" href="web/scroll-fx.css?v=20261122j" />
-  <link rel="stylesheet" href="web/theme-variants.css?v=20261122j" />
+  <link rel="stylesheet" href="web/scroll-fx.css?v=20261220c" />
+  <link rel="stylesheet" href="web/theme-variants.css?v=20261220c" />
   <link rel="icon" type="image/png" sizes="32x32" href="icon.png" />
   <link rel="apple-touch-icon" href="icon.png" />
     <script id="alifThemeScript">
@@ -124,7 +124,7 @@
         <article class="alif-card" style="padding:20px;">
           <h2 style="margin:0 0 8px; font-size:18px;">2. Nega ba'zi inglizcha so'zlar saqlanadi?</h2>
           <p style="margin:0; font-size:14px; line-height:1.6; color:var(--muted);">
-            <b>chat, channel, change, chart, YouTube, Windows, Telegram</b> kabi so'zlar 4 qatlamli filtrdan o'tadi: 1) asosiy xorijiy baza, 2) o'zbekcha qo'shimchalar tahlili, 3) inglizcha qo'shimchalar (<i>-ing, -tion, -ed</i>) va 4) fonotaktik harf birikmalari (<i>w, th, wh, ck, qu, tch</i>). Shu bois <i>chat → çat</i> bo'lib buzilmaydi.
+            <b>chat, ChatGPT, Chrome va Google Sheets</b> kabi atamalar saqlanadi. Konverter yozuvni, o‘zak va qo‘shimchalar tartibini hamda yonidagi so‘zlarni tekshiradi. Masalan, «yog‘ochni chop» ichidagi chop o‘zgaradi, «chop the wood» ichidagi chop saqlanadi. Noaniq so‘zlar «Tekshirish kerak» deb belgilanadi.
           </p>
         </article>
 
@@ -203,28 +203,13 @@
   </footer>
 
   <div id="alifAriaLive" class="alif-sr-only" aria-live="polite" aria-atomic="true"></div>
-  <script src="core/alif-core.js?v=2"></script>
-  <script src="web/smart-engine.js?v=20261122c"></script>
+  <script src="core/alif-core.js?v=20261220c"></script>
+  <script src="web/smart-engine.js?v=20261220c"></script>
     <script>
     (function () {
       var inp = document.getElementById('trustWordInput');
       var resBox = document.getElementById('trustWordResult');
       var statusEl = document.getElementById('trustDictStatus');
-
-      var PRESERVED_WORDS = {
-        'chat': "Inglizcha atama — yangi alifboga o'girilmaydi (çat emas, chat)",
-        'channel': "Inglizcha so'z — saqlab qolinadi",
-        'change': "Inglizcha so'z — saqlab qolinadi",
-        'chart': "Inglizcha so'z — saqlab qolinadi",
-        'youtube': "Xalqaro brend nomi — asl yozuvi saqlanadi",
-        'windows': "Xalqaro brend nomi — asl yozuvi saqlanadi",
-        'macos': "Xalqaro brend nomi — asl yozuvi saqlanadi",
-        'telegram': "Xalqaro brend nomi — asl yozuvi saqlanadi",
-        'github': "Xalqaro brend nomi — asl yozuvi saqlanadi",
-        'word': "Xalqaro dastur nomi — asl yozuvi saqlanadi",
-        'excel': "Xalqaro dastur nomi — asl yozuvi saqlanadi",
-        'pdf': "Xalqaro format nomi — asl yozuvi saqlanadi"
-      };
 
       function esc(s) {
         return String(s == null ? '' : s)
@@ -234,108 +219,33 @@
           .replace(/"/g, '&quot;');
       }
 
-      function convertSingleWordToNewLat(word) {
-        var low = word.toLowerCase();
-        if (Object.prototype.hasOwnProperty.call(PRESERVED_WORDS, low)) {
-          return { text: word, converted: false, reason: PRESERVED_WORDS[low] };
-        }
-        if (/[wW]/.test(word) && !/^[OoGg]['’‘`]?[Ww]/.test(word)) {
-          return { text: word, converted: false, reason: "Xorijiy harf (w) ishtirok etgan so'z — saqlab qolinadi" };
-        }
-
-        var out = '';
-        for (var i = 0; i < word.length; i++) {
-          var ch = word[i];
-          var next = word[i + 1] || '';
-          var pair2 = (ch + next).toLowerCase();
-
-          if (pair2 === "o'") {
-            out += (ch === 'O') ? 'Ö' : 'ö';
-            i += 1;
-            continue;
-          }
-          if (pair2 === "g'") {
-            out += (ch === 'G') ? 'Ğ' : 'ğ';
-            i += 1;
-            continue;
-          }
-          if (pair2 === 'sh') {
-            var afterSh = word[i + 2] || '';
-            var isUpperSh = (ch === 'S') && (next === 'H' || (afterSh && afterSh === afterSh.toUpperCase() && afterSh !== afterSh.toLowerCase()));
-            out += isUpperSh ? 'Ş' : (ch === 'S' ? 'Ş' : 'ş');
-            i += 1;
-            continue;
-          }
-          if (pair2 === 'ch') {
-            var afterCh = word[i + 2] || '';
-            var isUpperCh = (ch === 'C') && (next === 'H' || (afterCh && afterCh === afterCh.toUpperCase() && afterCh !== afterCh.toLowerCase()));
-            out += isUpperCh ? 'Ç' : (ch === 'C' ? 'Ç' : 'ç');
-            i += 1;
-            continue;
-          }
-          if (ch === 'Ў') out += 'Ö';
-          else if (ch === 'ў') out += 'ö';
-          else if (ch === 'Ғ') out += 'Ğ';
-          else if (ch === 'ғ') out += 'ğ';
-          else if (ch === 'Ш') out += 'Ş';
-          else if (ch === 'ш') out += 'ş';
-          else if (ch === 'Ч') out += 'Ç';
-          else if (ch === 'ч') out += 'ç';
-          else out += ch;
-        }
-
-        var changed = out !== word;
-        return {
-          text: out,
-          converted: changed,
-          reason: changed
-            ? "O'zbekcha imlo qoidasi bo'yicha yangi alifboga o'girildi"
-            : "Qo'shimcha harf o'zgarishi talab etilmadi"
-        };
-      }
-
       function renderResult() {
         if (!inp || !resBox) return;
-        try {
-          var raw = (inp.value || '').trim();
-          if (!raw) {
-            resBox.innerHTML = '<span style="color:var(--muted);">Tekshirish uchun so\'z yozing yoki yuqoridagi misol tugmasini bosing.</span>';
-            return;
-          }
-          var tokens = raw.split(/\s+/);
-          if (tokens.length === 1) {
-            var r = convertSingleWordToNewLat(tokens[0]);
-            var pill = r.converted
-              ? '<span style="padding:3px 10px;border-radius:999px;background:rgba(16,185,129,0.16);color:#059669;font-size:12px;font-weight:700;">✓ O\'giriladi</span>'
-              : '<span style="padding:3px 10px;border-radius:999px;background:rgba(79,70,229,0.15);color:#4f46e5;font-size:12px;font-weight:700;">🛡 Saqlab qolinadi</span>';
-            resBox.innerHTML =
-              '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px;">' +
-                '<span style="font-size:17px;font-weight:800;color:var(--text);">' + esc(tokens[0]) + ' → ' + esc(r.text) + '</span>' +
-                pill +
-              '</div>' +
-              '<div style="font-size:13px;color:var(--muted);">' + esc(r.reason) + '</div>';
-          } else {
-            var convertedParts = tokens.map(function (t) { return convertSingleWordToNewLat(t).text; });
-            var listHtml = tokens.map(function (t) {
-              var info = convertSingleWordToNewLat(t);
-              var badge = info.converted
-                ? '<span style="color:#059669;font-weight:700;">✓ ' + esc(info.text) + '</span>'
-                : '<span style="color:#4f46e5;font-weight:700;">🛡 ' + esc(info.text) + '</span>';
-              return '<li style="margin:4px 0;"><b>' + esc(t) + '</b> → ' + badge + ' <span style="color:var(--muted);">(' + esc(info.reason) + ')</span></li>';
-            }).join('');
-            resBox.innerHTML =
-              '<div style="font-size:16px;font-weight:700;color:var(--text);margin-bottom:8px;">Natija: ' + esc(convertedParts.join(' ')) + '</div>' +
-              '<ul style="margin:0;padding-left:18px;font-size:13px;">' + listHtml + '</ul>';
-          }
-          if (statusEl) statusEl.textContent = '✓ Jonli tahlil faol';
-        } catch (err) {
-          resBox.innerHTML = '<span style="color:#dc2626;">Tahlil xatosi: ' + esc(err && err.message ? err.message : err) + '</span>';
+        var raw = (inp.value || '').trim();
+        if (!raw) {
+          resBox.textContent = 'Tekshirish uchun so‘z yoki gap kiriting.';
+          return;
         }
+
+        var result = window.AlifCore.convertDetailed(raw);
+        var listHtml = result.edits.map(function (part) {
+          var changed = part.input !== part.output;
+          var color = changed ? '#059669' : '#4f46e5';
+          return '<li style="margin:4px 0;"><b>' + esc(part.input) + '</b> → ' +
+            '<span style="font-weight:700;color:' + color + '">' + esc(part.output) + '</span>' +
+            (part.reason ? ' <span style="color:var(--muted);">(' + esc(part.reason) + ')</span>' : '') + '</li>';
+        }).join('');
+        if (!listHtml && /^[\p{L}'ʻ’‘ʼ]+$/u.test(raw)) {
+          var morphology = window.AlifCore.analyzeMorphology(raw);
+          if (morphology) listHtml = '<li>' + esc([morphology.root].concat(morphology.affixes).join(' + ')) + '</li>';
+        }
+        resBox.innerHTML = '<div style="font-size:16px;font-weight:700;color:var(--text);margin-bottom:8px;">' +
+          esc(result.text) + '</div>' +
+          (listHtml ? '<ul style="margin:0;padding-left:18px;font-size:13px;">' + listHtml + '</ul>' : '');
       }
 
       if (inp) {
         inp.addEventListener('input', renderResult);
-        inp.addEventListener('keyup', renderResult);
       }
 
       document.querySelectorAll('[data-sample-w]').forEach(function (btn) {
@@ -348,6 +258,10 @@
       });
 
       renderResult();
+      window.AlifSmartEngine.ready().then(function (info) {
+        if (statusEl) statusEl.textContent = info.error ? 'Lug‘atning ayrim qismlari yuklanmadi' : '✓ Jonli tahlil faol';
+        renderResult();
+      });
     })();
   </script>
   <script src="web/nav-drawer.js?v=20261122j"></script>

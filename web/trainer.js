@@ -261,7 +261,10 @@
     var rt = document.getElementById("trResultText");
     var rb = document.getElementById("trResultBanner");
     if (rt) rt.innerHTML = "<strong>Natija:</strong> <b>" + s.wpm + " WPM</b> · Aniqlik: <b>" + s.acc + "%</b> (" + s.sec.toFixed(1) + "s)";
-    if (rb) rb.hidden = false;
+    if (rb) {
+      rb.dataset.seconds = s.sec.toFixed(1);
+      rb.hidden = false;
+    }
   }
 
   window.focusAlifTrainer = function () {
