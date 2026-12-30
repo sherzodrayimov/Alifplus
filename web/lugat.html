@@ -110,15 +110,15 @@
     </div>
 
     <div class="card">
-      <h2 style="margin:0 0 6px;font-size:20px;">Yangi Alifbo Imlo Luğati</h2>
+      <h2 style="margin:0 0 6px;font-size:20px;">Yangi alifbo imlo lug‘ati</h2>
       <p class="sub" id="lexStats">Baza yuklanmoqda...</p>
-      <input id="dictSearch" class="input-box" placeholder="Luğatdan söz qidiring (eski yoki yangi imloda)..." / aria-label="Lug'atdan so'z qidirish">
-      <div class="dict-grid" id="dictGrid"></div>
+      <input id="dictSearch" class="input-box" placeholder="Eski yoki yangi yozuvda qidiring…" aria-label="Lug‘atdan so‘z qidirish">
+      <div class="dict-grid" id="dictGrid" aria-live="polite"></div>
     </div>
   </div>
 
-  <script src="../core/alif-core.js?v=20261220d"></script>
-  <script src="smart-engine.js?v=20261220d"></script>
+  <script src="../core/alif-core.js?v=audit1"></script>
+  <script src="smart-engine.js?v=audit1"></script>
   <script>
     (function () {
       var mode = document.documentElement.getAttribute("data-theme") || "light";
@@ -142,15 +142,32 @@
         });
       }
 
+      function searchKey(value) {
+        return value.trim().normalize('NFC').toLowerCase().replace(/[ʻ’‘ʼ`´‛′]/g, "'")
+          .replace(/ö/g, "o'").replace(/ğ/g, "g'").replace(/ş/g, 'sh').replace(/ç/g, 'ch');
+      }
+
       function renderDict(q) {
-        var term = (q || "").trim().toLowerCase().replace(/[ö]/g,"o'").replace(/[ğ]/g,"g'").replace(/[ş]/g,"sh").replace(/[ç]/g,"ch");
+        var term = searchKey(q);
         var list = [];
         for (var i = 0; i < lex.length && list.length < 48; i++) {
-          if (!term || lex[i].indexOf(term) !== -1) list.push(lex[i]);
+          if (!term || lex[i].key.includes(term)) list.push(lex[i].word);
         }
-        grid.innerHTML = list.map(function (w) {
-          return '<div class="dict-item"><span>' + w + '</span><b>' + window.AlifSmartEngine.convertWordRaw(w) + '</b></div>';
-        }).join("");
+        grid.replaceChildren();
+        if (!list.length) {
+          grid.textContent = 'Mos so‘z topilmadi.';
+          return;
+        }
+        list.forEach(function (word) {
+          var item = document.createElement('div');
+          item.className = 'dict-item';
+          var original = document.createElement('span');
+          original.textContent = word;
+          var converted = document.createElement('b');
+          converted.textContent = window.AlifSmartEngine.convertWordRaw(word);
+          item.append(original, converted);
+          grid.append(item);
+        });
       }
 
       document.querySelectorAll("#sampleChips .chip").forEach(function (btn) {
@@ -166,10 +183,11 @@
       dictInp.addEventListener("input", function () { renderDict(dictInp.value); });
 
       window.AlifSmartEngine.ready().then(function (info) {
-        lex = window.AlifSmartEngine.getLexicon();
-        document.getElementById("lexStats").textContent = info.lexCount.toLocaleString() + " ta saralangan özbekça söz, " + info.rejectCount.toLocaleString() + " ta istisno filtr va " + info.suffixCount + " ta morfologik qöşimça faol.";
+        lex = window.AlifSmartEngine.getLexicon().map(function (word) { return { word: word, key: searchKey(word) }; });
+        document.getElementById('lexStats').textContent = info.lexCount.toLocaleString() + ' ta yozuv. ' +
+          (info.error ? 'Lug‘atning ayrim fayllari yuklanmadi.' : 'Qidiruvda asosiy lug‘at va korpus o‘zaklari ko‘rsatiladi.');
         inspect(inp.value);
-        renderDict("o'");
+        renderDict(dictInp.value);
       });
     })();
   </script>

@@ -12,9 +12,9 @@
     // ── A. AVTOMATIK YOZUVNI ANIQLASH ──
     var badgeEl = document.getElementById('alifDetectedBadge');
     var SCRIPT_NAMES = {
-      cyr: 'Aniqlangan: Kirill → Yangi alifbo',
-      mixed: 'Aniqlangan: aralash yozuv (kirill va lotin)',
-      oldlat: 'Aniqlangan: Eski lotin → Yangi alifbo',
+      cyr: 'Yozuv: kirill',
+      mixed: 'Yozuv: aralash (kirill va lotin)',
+      oldlat: 'Yozuv: eski lotin',
       newlat: 'Matn allaqachon yangi alifboda (Ö, Ğ, Ş, Ç)'
     };
 
@@ -57,26 +57,32 @@
     var typingTimer = null;
 
     function syncUndoRedoBtns() {
-      if (undoBtn) undoBtn.disabled = historyIdx <= 0;
-      if (redoBtn) redoBtn.disabled = historyIdx >= historyStack.length - 1;
+      var pending = typingTimer !== null;
+      if (undoBtn) undoBtn.disabled = historyIdx <= 0 && !pending;
+      if (redoBtn) redoBtn.disabled = pending || historyIdx >= historyStack.length - 1;
     }
 
     function pushHistory(immediate) {
       if (isRestoring) return;
       clearTimeout(typingTimer);
       var commit = function () {
+        typingTimer = null;
         var curVal = inputEl.value || '';
         var curDir = dirEl.value;
         var top = historyStack[historyIdx];
-        if (top && top.val === curVal && top.dir === curDir) return;
-        historyStack = historyStack.slice(0, historyIdx + 1);
-        historyStack.push({ val: curVal, dir: curDir });
-        if (historyStack.length > 45) historyStack.shift();
-        historyIdx = historyStack.length - 1;
+        if (!top || top.val !== curVal || top.dir !== curDir) {
+          historyStack = historyStack.slice(0, historyIdx + 1);
+          historyStack.push({ val: curVal, dir: curDir });
+          if (historyStack.length > 45) historyStack.shift();
+          historyIdx = historyStack.length - 1;
+        }
         syncUndoRedoBtns();
       };
       if (immediate) commit();
-      else typingTimer = setTimeout(commit, 320);
+      else {
+        typingTimer = setTimeout(commit, 320);
+        syncUndoRedoBtns();
+      }
     }
 
     function applyHistoryAt(idx) {
@@ -84,23 +90,32 @@
       isRestoring = true;
       historyIdx = idx;
       var snap = historyStack[historyIdx];
+      var directionChanged = snap.dir !== dirEl.value;
       inputEl.value = snap.val;
       if (snap.dir) dirEl.value = snap.dir;
-      inputEl.dispatchEvent(new Event('input', { bubbles: true }));
+      (directionChanged ? dirEl : inputEl).dispatchEvent(new Event(directionChanged ? 'change' : 'input', { bubbles: true }));
       syncUndoRedoBtns();
-      setTimeout(function () { isRestoring = false; }, 20);
+      isRestoring = false;
     }
 
-    if (undoBtn) undoBtn.addEventListener('click', function () { applyHistoryAt(historyIdx - 1); });
-    if (redoBtn) redoBtn.addEventListener('click', function () { applyHistoryAt(historyIdx + 1); });
+    function undo() {
+      pushHistory(true);
+      applyHistoryAt(historyIdx - 1);
+    }
 
-    // Tozalash, Almashtirish, Qo'yish, Namuna tugmalari bosilishidan oldin joriy matnni saqlab qolish
+    function redo() {
+      if (typingTimer === null) applyHistoryAt(historyIdx + 1);
+    }
+
+    if (undoBtn) undoBtn.addEventListener('click', undo);
+    if (redoBtn) redoBtn.addEventListener('click', redo);
+
+    // Store pending typing before a toolbar action replaces the input.
     ['alifBtnClear', 'alifBtnSwap', 'alifBtnPaste', 'alifBtnSample'].forEach(function (id) {
       var b = document.getElementById(id);
       if (b) {
         b.addEventListener('click', function () {
           pushHistory(true);
-          setTimeout(function () { pushHistory(true); }, 60);
         }, true);
       }
     });
@@ -108,13 +123,13 @@
     inputEl.addEventListener('keydown', function (e) {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
         e.preventDefault();
-        if (e.shiftKey) applyHistoryAt(historyIdx + 1);
-        else applyHistoryAt(historyIdx - 1);
+        if (e.shiftKey) redo();
+        else undo();
       }
     });
 
-    inputEl.addEventListener('input', function () {
-      pushHistory(false);
+    inputEl.addEventListener('input', function (event) {
+      pushHistory(!event.isTrusted);
       updateScriptDetection();
     });
 
@@ -127,6 +142,8 @@
     var batchPanel = document.getElementById('alifBatchPanel');
     var batchTitle = document.getElementById('alifBatchTitle');
     var batchList = document.getElementById('alifBatchList');
+    var batchSub = document.getElementById('alifBatchSub');
+    var errorNote = '';
     var batchResults = [];
     var batchRequest = 0;
 
@@ -174,11 +191,13 @@
 
     async function extractFileText(file) {
       var name = file.name.toLowerCase();
-      if (name.endsWith('.docx') && window.JSZip) {
+      if (name.endsWith('.txt')) return file.text();
+      if (name.endsWith('.docx')) {
+        if (!window.JSZip) throw new Error('Word faylini ochish imkoni bo‘lmadi.');
         var buf = await file.arrayBuffer();
         var zip = await window.JSZip.loadAsync(buf);
         var docFile = zip.file('word/document.xml');
-        if (!docFile) return '';
+        if (!docFile) throw new Error('Word hujjatining matn qismi topilmadi.');
         var xmlStr = await docFile.async('string');
         var parser = new DOMParser();
         var xmlDoc = parser.parseFromString(xmlStr, 'application/xml');
@@ -195,25 +214,25 @@
         return lines.join('\n');
       }
       if (name.endsWith('.pdf')) {
+        var pdfjs = await import('./vendor/pdf.min.mjs');
+        pdfjs.GlobalWorkerOptions.workerSrc = new URL('web/vendor/pdf.worker.min.mjs', window.location.href).href;
+        var task = pdfjs.getDocument({ data: await file.arrayBuffer() });
         try {
-          var pdfjs = window.pdfjsLib || await import('./vendor/pdf.min.mjs');
-          if (pdfjs.GlobalWorkerOptions) {
-            pdfjs.GlobalWorkerOptions.workerSrc = 'web/vendor/pdf.worker.min.mjs';
-          }
-          var arr = await file.arrayBuffer();
-          var pdf = await pdfjs.getDocument({ data: arr }).promise;
+          var pdf = await task.promise;
           var pages = [];
           for (var p = 1; p <= pdf.numPages; p++) {
             var page = await pdf.getPage(p);
             var content = await page.getTextContent();
-            pages.push(content.items.map(function (it) { return it.str; }).join(' '));
+            pages.push(content.items.map(function (item) {
+              return typeof item.str === 'string' ? item.str + (item.hasEOL ? '\n' : ' ') : '';
+            }).join('').trim());
           }
           return pages.join('\n\n');
-        } catch (err) {
-          return '[PDF o‘qishda xatolik: ' + file.name + ']';
+        } finally {
+          await task.destroy().catch(function () {});
         }
       }
-      return await file.text();
+      throw new Error('Faqat .docx, .pdf va .txt fayllarini tanlang.');
     }
 
     function renderBatchList() {
@@ -224,6 +243,7 @@
       }
       batchPanel.hidden = false;
       if (batchTitle) batchTitle.textContent = batchResults.length + ' ta hujjat tayyor';
+      if (batchSub) batchSub.textContent = errorNote || 'Alohida fayl yoki bitta ZIP arxiv yuklab oling.';
       batchList.innerHTML = batchResults.map(function (item, idx) {
         var baseName = item.name.replace(/\.[^.]+$/, '');
         return '<div class="alif-batch-item">' +
@@ -252,32 +272,49 @@
       renderBatchList();
     });
 
-    async function processMultipleFiles(files) {
+    function showStatus(message, isError) {
+      window.AlifConverterPage?.showStatus(message, isError);
+    }
+
+    async function processFiles(files) {
       var list = Array.from(files).slice(0, 15);
       if (!list.length) return;
       var request = ++batchRequest;
       batchResults = [];
-      if (batchPanel) batchPanel.hidden = false;
+      errorNote = '';
+      if (batchPanel) batchPanel.hidden = list.length === 1;
       if (batchTitle) batchTitle.textContent = list.length + ' ta fayl o‘qilmoqda…';
       if (batchList) batchList.textContent = '';
+      showStatus(list.length === 1 ? 'Fayl o‘qilmoqda: ' + list[0].name : 'Fayllar o‘qilmoqda…');
 
       var results = [];
+      var failures = [];
       for (var i = 0; i < list.length; i++) {
         var file = list[i];
         try {
-          results.push({ name: file.name, raw: await extractFileText(file) });
+          var raw = await extractFileText(file);
+          if (raw.trim()) results.push({ name: file.name, raw: raw });
+          else failures.push(file.name + ': matn topilmadi.' + (/\.pdf$/i.test(file.name) ? ' Skanerlangan PDF uchun OCR kerak.' : ''));
         } catch (error) {
-          results.push({ name: file.name, raw: '[Faylni o‘qib bo‘lmadi]' });
+          failures.push(file.name + ': ' + (/\.(pdf|docx|txt)$/i.test(file.name)
+            ? 'faylni o‘qib bo‘lmadi. Fayl buzilgan yoki parol bilan himoyalangan bo‘lishi mumkin.'
+            : 'faqat .docx, .pdf va .txt fayllari qabul qilinadi.'));
         }
         if (request !== batchRequest) return;
       }
-      batchResults = results;
-      batchResults.forEach(updateBatchConversion);
-      pushHistory(true);
-      inputEl.value = batchResults[0].raw;
-      inputEl.dispatchEvent(new Event('input', { bubbles: true }));
-      pushHistory(true);
+      if (files.length > list.length) failures.push('Bir safar 15 tagacha fayl o‘qiladi.');
+      errorNote = failures.join(' ');
+      if (results.length) {
+        pushHistory(true);
+        inputEl.value = results[0].raw;
+        inputEl.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+      if (list.length > 1) {
+        batchResults = results;
+        batchResults.forEach(updateBatchConversion);
+      }
       renderBatchList();
+      showStatus(errorNote || (list.length === 1 ? '✓ Matn ochildi: ' + list[0].name : '✓ Fayllardan matn ajratildi.'), Boolean(errorNote));
     }
 
     if (batchList) {
@@ -306,10 +343,14 @@
       zipBtn.addEventListener('click', async function () {
         if (!batchResults.length || !window.JSZip) return;
         var zip = new window.JSZip();
+        var usedNames = new Set();
         var items = batchResults.map(function (item) { return Object.assign({}, item); });
         for (var i = 0; i < items.length; i++) {
           var it = items[i];
-          var bName = it.name.replace(/\.[^.]+$/, '') + '_alifplus';
+          var stem = it.name.replace(/\.[^.]+$/, '') + '_alifplus';
+          var bName = stem;
+          for (var number = 2; usedNames.has(bName.toLowerCase()); number++) bName = stem + '_' + number;
+          usedNames.add(bName.toLowerCase());
           zip.file(bName + '.txt', it.converted);
           var dBlob = await createDocxBlob(it.converted);
           zip.file(bName + '.docx', dBlob);
@@ -340,21 +381,11 @@
       });
     }
 
-    // Multi-file selection or drop intercept (capture phase)
     if (fileInput) {
-      fileInput.addEventListener('change', function (e) {
-        if (fileInput.files && fileInput.files.length > 1) {
-          e.stopImmediatePropagation();
-          processMultipleFiles(fileInput.files);
-          fileInput.value = '';
-        } else if (fileInput.files && fileInput.files.length === 1) {
-          pushHistory(true);
-          setTimeout(function () {
-            pushHistory(true);
-            updateScriptDetection();
-          }, 250);
-        }
-      }, true);
+      fileInput.addEventListener('change', function () {
+        processFiles(Array.from(fileInput.files || []));
+        fileInput.value = '';
+      });
     }
 
     // Butun sahifa bo'ylab Drag & Drop glow (is-dragover)
@@ -380,7 +411,7 @@
       if (!files || !files.length) return;
       e.preventDefault();
       e.stopImmediatePropagation();
-      processMultipleFiles(files);
+      processFiles(Array.from(files));
     }, true);
 
     updateScriptDetection();

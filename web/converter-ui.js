@@ -65,7 +65,7 @@
       });
     }
 
-    window.AlifConverterPage = { convert: convert };
+    window.AlifConverterPage = { convert: convert, showStatus: showStatus };
 
     function applyCorrections(result) {
       if (!chosen.size) return result;
@@ -102,7 +102,11 @@
         button.type = 'button';
         button.className = 'alif-mini-btn';
         button.textContent = variant === edit.input ? variant + ' · Asl holati' : variant;
-        button.addEventListener('click', function () { reviewInput.value = variant; reviewInput.focus(); });
+        button.addEventListener('click', function () {
+          reviewInput.value = variant;
+          reviewInput.setCustomValidity('');
+          reviewInput.focus();
+        });
         options.append(button);
       });
       reviewInput.value = edit.output;
@@ -113,10 +117,12 @@
 
     if (reviewForm) {
       reviewInput.addEventListener('input', function () { reviewInput.setCustomValidity(''); });
-      document.getElementById('alifReviewClose').addEventListener('click', function () {
+      function closeReview() {
         reviewForm.hidden = true;
         diffBox.querySelector('[data-review-offset="' + reviewEdit.inputStart + '"]')?.focus();
-      });
+      }
+      document.getElementById('alifReviewClose').addEventListener('click', closeReview);
+      reviewForm.addEventListener('keydown', function (event) { if (event.key === 'Escape') closeReview(); });
       reviewForm.addEventListener('submit', function (event) {
         event.preventDefault();
         var value = reviewInput.value.trim().normalize('NFC');
@@ -172,6 +178,7 @@
       var foreign = result.edits.filter(function (edit) { return edit.layer.startsWith('foreign'); });
       var review = result.edits.filter(function (edit) { return edit.layer === 'review'; });
       outputEl.value = result.text;
+      outputEl.dispatchEvent(new Event('alif-output-updated'));
       if (inStats) inStats.textContent = raw.length + ' belgi · ' + countWords(raw) + ' so‘z';
       if (outStats) outStats.textContent = result.text.length + ' belgi · ' + changed.length + ' o‘zgarish';
       if (foreignCount) foreignCount.textContent = foreign.length;
@@ -240,8 +247,14 @@
     if (btnSwap) {
       btnSwap.addEventListener('click', function () {
         if (!outputEl.value) return;
+        var reverse = {
+          oldlat2new: 'new2oldlat', cyr2new: 'new2cyr', new2oldlat: 'oldlat2new',
+          new2cyr: 'cyr2new', cyr2oldlat: 'oldlat2cyr', oldlat2cyr: 'cyr2oldlat'
+        };
+        var next = reverse[dirEl.value];
+        if (!next) next = window.Alif.detectScript(inputEl.value) === 'cyr' ? 'new2cyr' : 'new2oldlat';
         inputEl.value = outputEl.value;
-        dirEl.value = (dirEl.value === 'auto2new' || dirEl.value === 'oldlat2new' || dirEl.value === 'cyr2new') ? 'new2oldlat' : 'auto2new';
+        dirEl.value = next;
         dirEl.dispatchEvent(new Event('change', { bubbles: true }));
       });
     }
@@ -250,10 +263,7 @@
     if (btnCopy) {
       btnCopy.addEventListener('click', function () {
         if (!outputEl.value) return;
-        if (navigator.clipboard) navigator.clipboard.writeText(outputEl.value);
-        var oldTxt = btnCopy.textContent;
-        btnCopy.textContent = '✓ Nusxalandi';
-        setTimeout(function () { btnCopy.textContent = oldTxt; }, 1400);
+        window.alifCopySafe(outputEl.value, btnCopy);
       });
     }
 
@@ -313,38 +323,6 @@
       });
     }
 
-    async function readSingleFile(file) {
-      var name = file.name.toLowerCase();
-      if (name.endsWith('.docx') && window.JSZip) {
-        var buf = await file.arrayBuffer();
-        var zip = await window.JSZip.loadAsync(buf);
-        var docXml = zip.file('word/document.xml');
-        if (!docXml) return '';
-        var xml = new DOMParser().parseFromString(await docXml.async('string'), 'application/xml');
-        var ps = xml.getElementsByTagName('w:p');
-        var out = [];
-        for (var i = 0; i < ps.length; i++) {
-          var ts = ps[i].getElementsByTagName('w:t');
-          var line = '';
-          for (var j = 0; j < ts.length; j++) line += ts[j].textContent || '';
-          out.push(line);
-        }
-        return out.join('\n');
-      }
-      if (name.endsWith('.pdf') && window.pdfjsLib) {
-        var arr = await file.arrayBuffer();
-        var pdf = await window.pdfjsLib.getDocument({ data: arr }).promise;
-        var pages = [];
-        for (var p = 1; p <= pdf.numPages; p++) {
-          var page = await pdf.getPage(p);
-          var tc = await page.getTextContent();
-          pages.push(tc.items.map(function (it) { return it.str; }).join(' '));
-        }
-        return pages.join('\n\n');
-      }
-      return await file.text();
-    }
-
     if (btnUpload && fileInput) {
       btnUpload.addEventListener('click', function (e) { e.stopPropagation(); fileInput.click(); });
     }
@@ -356,23 +334,6 @@
         fileInput.click();
       });
     }
-    if (fileInput) {
-      fileInput.addEventListener('change', async function () {
-        if (!fileInput.files || fileInput.files.length !== 1) return;
-        var f = fileInput.files[0];
-        showStatus('Yuklanmoqda: ' + f.name + '...');
-        try {
-          var txt = await readSingleFile(f);
-          inputEl.value = txt;
-          inputEl.dispatchEvent(new Event('input', { bubbles: true }));
-          showStatus('✓ Fayl ögirildi: ' + f.name);
-        } catch (err) {
-          showStatus('Faylni öqishda xatolik yuz berdi.', true);
-        }
-        fileInput.value = '';
-      });
-    }
-
     var excModal = document.getElementById('alifExcModal');
     var btnExc = document.getElementById('alifBtnExceptions');
     var excClose = document.getElementById('alifExcClose');
@@ -404,8 +365,19 @@
       excList.replaceChildren.apply(excList, rows);
     }
 
-    if (btnExc && excModal) btnExc.addEventListener('click', function () { renderExceptions(); excModal.hidden = false; });
-    [excClose, excCloseBg].forEach(function (el) { if (el && excModal) el.addEventListener('click', function () { excModal.hidden = true; }); });
+    if (btnExc && excModal) {
+      function closeExceptions() {
+        excModal.hidden = true;
+        btnExc.focus();
+      }
+      btnExc.addEventListener('click', function () {
+        renderExceptions();
+        excModal.hidden = false;
+        document.getElementById('alifExcSrc')?.focus();
+      });
+      [excClose, excCloseBg].forEach(function (el) { if (el) el.addEventListener('click', closeExceptions); });
+      excModal.addEventListener('keydown', function (event) { if (event.key === 'Escape') closeExceptions(); });
+    }
     if (excForm) {
       excForm.addEventListener('submit', function (e) {
         e.preventDefault();

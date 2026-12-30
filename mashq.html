@@ -37,6 +37,7 @@
   <meta property="og:locale" content="uz_UZ" />
   <link rel="manifest" href="manifest.webmanifest" />
   <meta name="theme-color" content="#4f46e5" />
+  <script defer src="web/clipboard.js?v=1"></script>
 </head>
 <body>
           <header class="alif-topbar">
@@ -178,10 +179,10 @@
           <h4 class="alif-footer-heading">SAHIFA</h4>
           <ul class="alif-footer-links">
             <li><a href="alifbo.html" onclick="openAlifAbout(); return false;">Yangi alifbo haqida</a></li>
-            <li><a href="ishonch.html#maxfiylik" onclick="openAlifTyping(); return false;">Harflarni yozish usullari</a></li>
+            <li><a href="alifbo.html#yozish-usullari" onclick="openAlifTyping(); return false;">Harflarni yozish usullari</a></li>
             <li><a href="konverter.html">Hujjat o'girish</a></li>
             <li><a href="ilovalar.html">Yuklab olish</a></li>
-            <li><a href="index.html#privacy" onclick="document.getElementById('alifPrivacyModal').hidden=false; return false;">Maxfiylik siyosati</a></li>
+            <li><a href="ishonch.html#maxfiylik">Maxfiylik siyosati</a></li>
           </ul>
         </div>
 
@@ -351,11 +352,11 @@
         clearTimeout(timer);
       };
 
-      window.copyAlifLetter = function(ch) {
-        if (navigator.clipboard) navigator.clipboard.writeText(ch);
+      window.copyAlifLetter = async function(ch) {
+        var copied = await window.alifCopySafe(ch);
         var t = document.getElementById('alifCopyToast');
         if (t) {
-          t.textContent = 'Nusxa olindi: ' + ch;
+          t.textContent = copied ? 'Nusxa olindi: ' + ch : 'Nusxalab bo‘lmadi.';
           t.hidden = false;
           clearTimeout(window._alifToastTimer);
           window._alifToastTimer = setTimeout(function() { t.hidden = true; }, 1400);
@@ -372,7 +373,7 @@
       </div>
 
       <p class="alif-modal-desc" style="color:var(--text); line-height:1.55;">
-        Yangi alifbodagi <strong>O', G', Sh, Ch</strong> harflarini kompyuter va telefonda eng oson yozishning 3 ta usuli:
+        Yangi alifbodagi <strong>Ö, Ğ, Ş, Ç</strong> harflarini kompyuter va telefonda eng oson yozishning 3 ta usuli:
       </p>
 
       <div class="alif-method-list">
@@ -448,11 +449,11 @@
         if (modal) modal.hidden = true;
       };
 
-      window.copyTypingChar = function(ch) {
-        if (navigator.clipboard) navigator.clipboard.writeText(ch);
+      window.copyTypingChar = async function(ch) {
+        var copied = await window.alifCopySafe(ch);
         var t = document.getElementById('alifTypingToast');
         if (t) {
-          t.textContent = 'Nusxa olindi: ' + ch;
+          t.textContent = copied ? 'Nusxa olindi: ' + ch : 'Nusxalab bo‘lmadi.';
           t.hidden = false;
           clearTimeout(window._alifTypingToastTimer);
           window._alifTypingToastTimer = setTimeout(function() { t.hidden = true; }, 1400);
@@ -612,7 +613,7 @@
   </script>
   
   <script src="web/trainer.js?v=20261220c"></script>
-  <script src="web/docs-generator.js?v=8"></script>
+  <script src="web/docs-generator.js?v=9"></script>
   <div id="alifGuideModal" class="alif-guide-backdrop" hidden onclick="if(event.target===this)closeAlifMacGuide()">
     <div class="alif-guide-dialog">
       <div class="alif-guide-head">
@@ -711,7 +712,11 @@
       document.querySelectorAll("a[href]").forEach(function(a){
         var h = a.getAttribute("href") || "";
         if(h && !h.startsWith("#") && !h.startsWith("http") && !h.startsWith("mailto:") && !h.startsWith("javascript:") && !/\.(dmg|exe|zip)$/i.test(h)){
-          a.setAttribute("href", h.split("?")[0] + "?theme=" + mode);
+          var link = new URL(h, location.href);
+          if (link.origin === location.origin) {
+            link.searchParams.set("theme", mode);
+            a.setAttribute("href", link.pathname + link.search + link.hash);
+          }
         }
       });
     }
@@ -813,9 +818,9 @@
   
   
   
-  <script src="web/theme-variants.js?v=20261220d"></script>
+  <script src="web/theme-variants.js?v=audit1"></script>
   <div id="alifAriaLive" class="alif-sr-only" aria-live="polite" aria-atomic="true"></div>
-  <script src="core/alif-core.js?v=20261220d"></script>
+  <script src="core/alif-core.js?v=audit1"></script>
   <script src="web/nav-drawer.js?v=20261122j"></script>
   <script src="web/telegram-compat.js?v=20261122j"></script>
   <script>

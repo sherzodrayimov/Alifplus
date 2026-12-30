@@ -1059,11 +1059,7 @@
     var copyBtn = document.getElementById('alifDocCopyBtn');
     if (copyBtn) {
       copyBtn.addEventListener('click', function () {
-        var txt = getLivePlainText();
-        if (navigator.clipboard) navigator.clipboard.writeText(txt);
-        var old = copyBtn.textContent;
-        copyBtn.textContent = '✓ Nusxa olindi';
-        setTimeout(function () { copyBtn.textContent = old; }, 1500);
+        window.alifCopySafe(getLivePlainText(), copyBtn);
       });
     }
 

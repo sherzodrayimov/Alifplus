@@ -10,7 +10,7 @@
 
 ### 1. Veb-platforma (`index.html`, `web/`)
 * **Real vaqt konverteri:** Kirill va eski lotin matnlarini bir zumda yangi alifboga (`o' → ö`, `g' → ğ`, `sh → ş`, `ch → ç`) o‘girish.
-* **Hujjatlar konverteri:** `.docx`, `.pdf` va `.txt` fayllarni dizaynini buzmasdan brauzerning o‘zida (serversiz) konvertatsiya qilish.
+* **Hujjatlar konverteri:** `.docx`, matn qatlamiga ega `.pdf` va `.txt` fayllardan matn ajratib, brauzerda konvertatsiya qilish. Eksport yangi hujjat yaratadi.
 * **28 harfli alifbo tartibi:** Yangi va 1995-yilgi alifbolarning qiyosiy jadvali.
 * **Tez yoziş trenajyori (WPM):** Monkeytype uslubida yangi alifboda yozish tezligi va aniqligini oshirish mashqlari.
 * **Namunaviy hujjatlar konstruktori:** *Tilxat*, *Ishdan bo‘shash arizasi*, *Ta’til arizasi*, *Tushuntirish xati*, *Tavsifnoma* va *Buyruq* hujjatlarini shakllantirib, tayyor **`.docx`** formatida yuklab olish.

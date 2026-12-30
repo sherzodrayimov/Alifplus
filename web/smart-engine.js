@@ -30,6 +30,7 @@
     var foreign = lines(results[1].value || '');
     var suffixes = Array.isArray(results[2].value) ? results[2].value : [];
     core.setDictionaries(lexicon, foreign, suffixes, results[3].value, results[4].value, results[5].value);
+    lexicon = core.getLexicon();
     var info = {
       lexCount: lexicon.length,
       rejectCount: foreign.length,

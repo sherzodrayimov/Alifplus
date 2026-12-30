@@ -36,6 +36,7 @@
   </script>
   <link rel="manifest" href="manifest.webmanifest" />
   <meta name="theme-color" content="#4f46e5" />
+  <script defer src="web/clipboard.js?v=1"></script>
 </head>
 <body>
       <header class="alif-topbar">
@@ -117,7 +118,7 @@
         <article class="alif-card" style="padding:20px;">
           <h2 style="margin:0 0 8px; font-size:18px;">1. Qaysi so'zlar o'giriladi?</h2>
           <p style="margin:0; font-size:14px; line-height:1.6; color:var(--muted);">
-            Kirill alifbosidagi barcha matnlar (<b>ў → ö, ғ → ğ, ш → ş, ч → ç</b>) hamda eski lotin yozuvidagi o'zbekcha so'zlar va ularning qo'shimchali shakllari (<i>o'quvchilarimizga → öquvçilarimizga, achchiqqina → aççiqqina, shahar → şahar</i>) avtomatik yangi alifboga o'tkaziladi.
+            O‘zbekcha kirill (<b>ў → ö, ғ → ğ, ш → ş, ч → ç</b>) va eski lotindagi so‘zlar yangi alifboga o‘giriladi. Masalan, <i>o‘quvchilarimizga → öquvçilarimizga, achchiqqina → aççiqqina, shahar → şahar</i>. Aralash matnda xorijiy yozuvlar saqlanishi mumkin.
           </p>
         </article>
 
@@ -131,7 +132,7 @@
         <article id="maxfiylik" class="alif-card" style="padding:20px;">
           <h2 style="margin:0 0 8px; font-size:18px;">3. Ma'lumotlarim xavfsizmi?</h2>
           <p style="margin:0; font-size:14px; line-height:1.6; color:var(--muted);">
-            Ha. Kiritilgan matnlar, Word/PDF fayllar va tayyorlangan rasmiy hujjatlar <b>hech qachon tashqi serverga yuborilmaydi</b> — barcha hisob-kitob 100% sizning brauzeringiz ichida bajariladi. Parol maydonlarida kengaytma avtomatik to'xtaydi.
+            Konvertatsiya va hujjat tayyorlash brauzeringizda bajariladi. Bosh sahifada tashrif statistikasi uchun Google Tag Manager va Yandex Metrika ishlatiladi. GitHub orqali xato yuborishni tanlasangiz, shakldagi matn GitHub’dagi qoralamaga o‘tadi.
           </p>
         </article>
       </div>
@@ -152,7 +153,7 @@
           </div>
           <div style="padding:14px; border-radius:12px; background:var(--surface-2); border:1px solid var(--border);">
             <strong>🏢 Tashkilotlar</strong>
-            <p style="margin:6px 0 0; font-size:13px; color:var(--muted);"><a href="hujjatlar.html">13 ta rasmiy shablon</a> (buyruq, dalolatnoma, ariza) va Word/PDF hujjatlarni formatini buzmasdan o'girish.</p>
+            <p style="margin:6px 0 0; font-size:13px; color:var(--muted);"><a href="hujjatlar.html">Rasmiy hujjat shablonlari</a> (buyruq, dalolatnoma, ariza). Konverter Word/PDF faylidan matnni ajratadi. Asl maket eksportga ko‘chmaydi.</p>
           </div>
           <div style="padding:14px; border-radius:12px; background:var(--surface-2); border:1px solid var(--border);">
             <strong>✍️ Jurnalist va kontentchilar</strong>
@@ -167,7 +168,7 @@
       <div class="alif-card" style="padding:22px;">
         <h2 style="margin:0 0 6px; font-size:20px;">Xato topsam nima qilaman?</h2>
         <p style="margin:0 0 14px; font-size:13.5px; color:var(--muted);">
-          Agar biror o'zbekcha so'z o'girilmay qolsa yoki inglizcha so'z noto'g'ri o'girilsa, quyidagi forma orqali xabar bering — u keyingi yangilanishda yagona yadroga qo'shiladi.
+          Xato chiqqan matnni va kutilgan natijani yozing. Taklif tekshirilgach, keyingi yangilanishda qo‘llanishi mumkin. GitHub’da xabar ommaviy bo‘lishi mumkin, shaxsiy ma’lumotlarni kiritmang.
         </p>
         <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px; margin-bottom:12px;">
           <div>
@@ -184,7 +185,7 @@
           <a id="btnSendGithubIssue" href="https://github.com/sherzodrayimov/Alifplus/issues/new" target="_blank" rel="noopener" class="alif-btn alif-btn-primary">GitHub orqali xabar berish →</a>
           <a id="btnSendTelegram" href="https://t.me/sherzodrayimov" target="_blank" rel="noopener" class="alif-btn alif-btn-ghost">Telegram orqali yozish</a>
           <button type="button" id="btnCopyBugReport" class="alif-btn alif-btn-ghost">Xabar matnini nusxalash</button>
-          <span id="bugActionFeedback" style="font-size:13px; font-weight:700; color:var(--indigo);"></span>
+          <span id="bugActionFeedback" role="status" style="font-size:13px; font-weight:700; color:var(--indigo);"></span>
         </div>
       </div>
     </section>
@@ -203,8 +204,49 @@
   </footer>
 
   <div id="alifAriaLive" class="alif-sr-only" aria-live="polite" aria-atomic="true"></div>
-  <script src="core/alif-core.js?v=20261220d"></script>
-  <script src="web/smart-engine.js?v=20261220d"></script>
+  <script src="core/alif-core.js?v=audit1"></script>
+  <script src="web/smart-engine.js?v=audit1"></script>
+  <script>
+    (function () {
+      var wrong = document.getElementById('bugWrongWord');
+      var expected = document.getElementById('bugExpectedWord');
+      var preview = document.getElementById('bugPreviewBox');
+      var github = document.getElementById('btnSendGithubIssue');
+      var copy = document.getElementById('btnCopyBugReport');
+      var feedback = document.getElementById('bugActionFeedback');
+      var issueUrl = github.href;
+
+      function report() {
+        if (!wrong.value.trim() || !expected.value.trim()) return '';
+        return 'Xato chiqqan matn: ' + wrong.value.trim() + '\nKutilgan natija: ' + expected.value.trim();
+      }
+
+      function refresh() {
+        var body = report();
+        preview.textContent = body || 'Xabarni tayyorlash uchun ikkala maydonni to‘ldiring.';
+        preview.style.whiteSpace = 'pre-wrap';
+        github.href = body ? issueUrl + '?' + new URLSearchParams({ title: 'Konverter haqida xabar', body: body }) : issueUrl;
+        feedback.textContent = '';
+      }
+
+      function requireReport() {
+        if (report()) return true;
+        feedback.textContent = 'Xato chiqqan matnni va kutilgan natijani kiriting.';
+        (wrong.value.trim() ? expected : wrong).focus();
+        return false;
+      }
+
+      wrong.addEventListener('input', refresh);
+      expected.addEventListener('input', refresh);
+      github.addEventListener('click', function (event) {
+        if (!requireReport()) event.preventDefault();
+      });
+      copy.addEventListener('click', async function () {
+        if (requireReport()) await window.alifCopySafe(report(), copy);
+      });
+      refresh();
+    })();
+  </script>
     <script>
     (function () {
       var inp = document.getElementById('trustWordInput');

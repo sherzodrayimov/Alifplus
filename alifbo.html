@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>Alifbo tartibi va qoidalar — Alif+ (O', G', Sh, Ch)</title>
+  <title>Alifbo tartibi va qoidalar — Alif+ (Ö, Ğ, Ş, Ç)</title>
   <meta name="description" content="2027-yil 22-apreldan kuchga kiradiğan yangi özbek lotin alifbosi harflari, O‘RQ–1184-son Qonun va yoziş qoidalari." />
   <link rel="canonical" href="https://alifplus.uz/alifbo.html" />
   <meta property="og:title" content="Alifbo tartibi va qoidalar — Alif+ (Ö, Ğ, Ş, Ç)" />
@@ -37,6 +37,7 @@
   <meta property="og:locale" content="uz_UZ" />
   <link rel="manifest" href="manifest.webmanifest" />
   <meta name="theme-color" content="#4f46e5" />
+  <script defer src="web/clipboard.js?v=1"></script>
 </head>
 <body>
           <header class="alif-topbar">
@@ -78,16 +79,15 @@
   </header>
 
   <main class="alif-main">
-    <div id="yozish-usullari"></div>
 
   <section class="alif-container" style="padding-top:28px; padding-bottom:10px;">
     <div class="alif-law-banner">
       <div class="alif-law-badge">Rasmiy asos · O‘RQ–1184-son Qonun</div>
       <div class="alif-law-text">
         <strong>Qabul qilingan: 2026-yil 21-oktabr · Kuchga kiradi: 2027-yil 22-aprel</strong>
-        <span>Yangi o'zbek lotin alifbosi 28 ta harf va 1 ta tutuq belgisidan iborat. Faqat <b>O', G', Sh, Ch</b> harflari yangilandi, <b>ng</b> birikmasi o'zgarmadi.</span>
+        <span>Yangi o‘zbek lotin alifbosi 28 ta harf va 1 ta tutuq belgisidan iborat. <b>Ö, Ğ, Ş, Ç</b> harflari yangilandi. <b>Ng</b> yozuvda ikki harf bilan yoziladi.</span>
       </div>
-      <button type="button" class="alif-doc-sbtn" onclick="openAlifTyping()">Yozish usullari</button>
+      <button type="button" id="yozish-usullari" class="alif-doc-sbtn" style="scroll-margin-top:90px" onclick="openAlifTyping()">Yozish usullari</button>
     </div>
   </section>
 <section id="alifAlphabet" class="alif-alpha-sec">
@@ -97,7 +97,7 @@
           <div>
             <span class="alif-trainer-badge">28 harfli yangi tartib · 2026</span>
             <h1 class="alif-alpha-title">Yangi o'zbek lotin alifbosi tartibi va huquqiy asosi</h1>
-            <p class="alif-alpha-sub">1995-yilgi lotin yozuviga asoslangan o'zbek alifbosidagi 4 ta murakkab belgi (<strong>O‘, G‘, Sh, Ch</strong>) o'rniga yagona harflar (<strong>O', G', Sh, Ch</strong>) joriy etildi.</p>
+            <p class="alif-alpha-sub">Yangi tahrirda 1995-yilgi <strong>O‘, G‘, Sh, Ch</strong> o‘rniga <strong>Ö, Ğ, Ş, Ç</strong> yoziladi. Tutuq belgisi <strong>ʼ</strong> saqlanadi.</p>
           </div>
           <div class="alif-alpha-filters">
             <button type="button" class="alif-alpha-fbtn is-active" onclick="filterAlifAlpha('all', this)">Barchasi (28)</button>
@@ -107,9 +107,9 @@
 
         <div class="alif-law-grid">
           <div class="alif-law-item"><small>Qabul qilingan vaqti</small><strong>2026-yil (Yangi tahrir)</strong></div>
-          <div class="alif-law-item"><small>Kuchga kirish muddati</small><strong>Bosqichma-bosqich joriy etiladi</strong></div>
-          <div class="alif-law-item"><small>Huquqiy asos</small><strong>O'zbekiston Respublikasi Qonuni / Qarori</strong></div>
-          <div class="alif-law-item"><small>Rasmiy hujjat matni</small><a class="alif-law-link" href="https://lex.uz" target="_blank" rel="noopener noreferrer">Lex.uz saytida ko'rish ↗</a></div>
+          <div class="alif-law-item"><small>Kuchga kirish sanasi</small><strong>2027-yil 22-aprel</strong></div>
+          <div class="alif-law-item"><small>Huquqiy asos</small><strong>O‘zbekiston Respublikasining O‘RQ–1184-son Qonuni</strong></div>
+          <div class="alif-law-item"><small>Rasmiy hujjat matni</small><a class="alif-law-link" href="https://www.lex.uz/uz/docs/8548754" target="_blank" rel="noopener noreferrer">Qonunni Lex.uz’da o‘qish ↗</a></div>
         </div>
 
         <div class="alif-alpha-table-wrap">
@@ -203,10 +203,10 @@
           <h4 class="alif-footer-heading">SAHIFA</h4>
           <ul class="alif-footer-links">
             <li><a href="alifbo.html" onclick="openAlifAbout(); return false;">Yangi alifbo haqida</a></li>
-            <li><a href="ishonch.html#maxfiylik" onclick="openAlifTyping(); return false;">Harflarni yozish usullari</a></li>
+            <li><a href="alifbo.html#yozish-usullari" onclick="openAlifTyping(); return false;">Harflarni yozish usullari</a></li>
             <li><a href="konverter.html">Hujjat o'girish</a></li>
             <li><a href="ilovalar.html">Yuklab olish</a></li>
-            <li><a href="index.html#privacy" onclick="document.getElementById('alifPrivacyModal').hidden=false; return false;">Maxfiylik siyosati</a></li>
+            <li><a href="ishonch.html#maxfiylik">Maxfiylik siyosati</a></li>
           </ul>
         </div>
 
@@ -376,11 +376,11 @@
         clearTimeout(timer);
       };
 
-      window.copyAlifLetter = function(ch) {
-        if (navigator.clipboard) navigator.clipboard.writeText(ch);
+      window.copyAlifLetter = async function(ch) {
+        var copied = await window.alifCopySafe(ch);
         var t = document.getElementById('alifCopyToast');
         if (t) {
-          t.textContent = 'Nusxa olindi: ' + ch;
+          t.textContent = copied ? 'Nusxa olindi: ' + ch : 'Nusxalab bo‘lmadi.';
           t.hidden = false;
           clearTimeout(window._alifToastTimer);
           window._alifToastTimer = setTimeout(function() { t.hidden = true; }, 1400);
@@ -397,7 +397,7 @@
       </div>
 
       <p class="alif-modal-desc" style="color:var(--text); line-height:1.55;">
-        Yangi alifbodagi <strong>O', G', Sh, Ch</strong> harflarini kompyuter va telefonda eng oson yozishning 3 ta usuli:
+        Yangi alifbodagi <strong>Ö, Ğ, Ş, Ç</strong> harflarini kompyuter va telefonda eng oson yozishning 3 ta usuli:
       </p>
 
       <div class="alif-method-list">
@@ -473,11 +473,11 @@
         if (modal) modal.hidden = true;
       };
 
-      window.copyTypingChar = function(ch) {
-        if (navigator.clipboard) navigator.clipboard.writeText(ch);
+      window.copyTypingChar = async function(ch) {
+        var copied = await window.alifCopySafe(ch);
         var t = document.getElementById('alifTypingToast');
         if (t) {
-          t.textContent = 'Nusxa olindi: ' + ch;
+          t.textContent = copied ? 'Nusxa olindi: ' + ch : 'Nusxalab bo‘lmadi.';
           t.hidden = false;
           clearTimeout(window._alifTypingToastTimer);
           window._alifTypingToastTimer = setTimeout(function() { t.hidden = true; }, 1400);
@@ -637,7 +637,7 @@
   </script>
   
   <script src="web/trainer.js?v=20261220c"></script>
-  <script src="web/docs-generator.js?v=8"></script>
+  <script src="web/docs-generator.js?v=9"></script>
   <div id="alifGuideModal" class="alif-guide-backdrop" hidden onclick="if(event.target===this)closeAlifMacGuide()">
     <div class="alif-guide-dialog">
       <div class="alif-guide-head">
@@ -736,7 +736,11 @@
       document.querySelectorAll("a[href]").forEach(function(a){
         var h = a.getAttribute("href") || "";
         if(h && !h.startsWith("#") && !h.startsWith("http") && !h.startsWith("mailto:") && !h.startsWith("javascript:") && !/\.(dmg|exe|zip)$/i.test(h)){
-          a.setAttribute("href", h.split("?")[0] + "?theme=" + mode);
+          var link = new URL(h, location.href);
+          if (link.origin === location.origin) {
+            link.searchParams.set("theme", mode);
+            a.setAttribute("href", link.pathname + link.search + link.hash);
+          }
         }
       });
     }
@@ -838,9 +842,9 @@
   
   
   
-  <script src="web/theme-variants.js?v=20261220d"></script>
+  <script src="web/theme-variants.js?v=audit1"></script>
   <div id="alifAriaLive" class="alif-sr-only" aria-live="polite" aria-atomic="true"></div>
-  <script src="core/alif-core.js?v=20261220d"></script>
+  <script src="core/alif-core.js?v=audit1"></script>
   <script src="web/nav-drawer.js?v=20261122j"></script>
   <script src="web/telegram-compat.js?v=20261122j"></script>
   <script>

@@ -897,6 +897,9 @@
       var known = parseInflection(newLatToOldLat(wordKey(word).trim())).known;
       return known && morphologyDecision(known, '').analysis;
     },
+    getLexicon: function () {
+      return Array.from(new Set([...dynamicUzSet, ...UZ_TRUE_SET, ...corpusLemmas, ...reviewedRoots.keys()])).sort();
+    },
     shouldConvertWord: function (w) { return analyzeWord(w).convert; },
     setDictionaries: setDictionaries
   };

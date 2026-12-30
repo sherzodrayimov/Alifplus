@@ -37,6 +37,7 @@
   <meta property="og:locale" content="uz_UZ" />
   <link rel="manifest" href="manifest.webmanifest" />
   <meta name="theme-color" content="#4f46e5" />
+  <script defer src="web/clipboard.js?v=1"></script>
 </head>
 <body>
           <header class="alif-topbar">
@@ -118,11 +119,11 @@
             <strong>macOS uchun yuklab olish (.dmg)</strong>
             <span>Apple Silicon (M1–M4) va Intel • Universal</span>
           </a>
-          <a href="#alifDesktopApp" class="alif-dl-btn alif-dl-win">
+          <a href="https://github.com/sherzodrayimov/Alifplus/releases/latest/download/AlifPlus-x64.exe" class="alif-dl-btn alif-dl-win">
             <strong>Windows 64-bit uchun yuklab olish (x64 .exe)</strong>
             <span>Windows 7 / 8 / 10 / 11 (64-bit)</span>
           </a>
-          <a href="#alifDesktopApp" class="alif-dl-btn alif-dl-win">
+          <a href="https://github.com/sherzodrayimov/Alifplus/releases/latest/download/AlifPlus-x32.exe" class="alif-dl-btn alif-dl-win">
             <strong>Windows 32-bit uchun yuklab olish (x32 .exe)</strong>
             <span>Windows 7 / 8 / 10 (32-bit x86)</span>
           </a>
@@ -138,7 +139,7 @@
           <div>
             <span class="alif-trainer-badge">Brauzer xatcho'pi · 1 klikda o'girish</span>
             <h2 class="alif-bm-title">Istalgan saytni o'sha sahifaning o'zida yangi alifboga o'giring</h2>
-            <p class="alif-bm-sub">Kun.uz, Daryo, Wikipedia yoki istalgan veb-sahifadagi maqolalarni nusxalab o'tirmasdan bir bosishda <strong>o', g', sh, ch</strong> harflarida o‘qing.</p>
+            <p class="alif-bm-sub">Ochiq veb-sahifadagi matnni <strong>ö, ğ, ş, ç</strong> yozuviga o‘giring. Xatcho‘p harflarni bevosita almashtiradi. Xorijiy nomlarni tekshirish uchun asosiy konverterdan foydalaning.</p>
             <div class="alif-bm-steps">
               <div class="alif-bm-step"><b>1</b><span>Brauzerning xatcho'plar panelini oching (<kbd>Cmd + Shift + B</kbd> yoki <kbd>Ctrl + Shift + B</kbd>).</span></div>
               <div class="alif-bm-step"><b>2</b><span>O'ng tarafdagi <strong>«⚡ Alif+ ga o'girish»</strong> tugmasini sichqoncha bilan panelga sudrab qo'ying.</span></div>
@@ -156,11 +157,7 @@
     <script>
       function copyAlifBm(btn) {
         var code = document.getElementById('alifBmLink').getAttribute('href');
-        navigator.clipboard.writeText(code).then(function() {
-          var old = btn.textContent;
-          btn.textContent = '✓ Nusxalandi!';
-          setTimeout(function() { btn.textContent = old; }, 2000);
-        });
+        window.alifCopySafe(code, btn);
       }
     </script>
   </section>
@@ -199,10 +196,10 @@
           <h4 class="alif-footer-heading">SAHIFA</h4>
           <ul class="alif-footer-links">
             <li><a href="alifbo.html" onclick="openAlifAbout(); return false;">Yangi alifbo haqida</a></li>
-            <li><a href="ishonch.html#maxfiylik" onclick="openAlifTyping(); return false;">Harflarni yozish usullari</a></li>
+            <li><a href="alifbo.html#yozish-usullari" onclick="openAlifTyping(); return false;">Harflarni yozish usullari</a></li>
             <li><a href="konverter.html">Hujjat o'girish</a></li>
             <li><a href="ilovalar.html">Yuklab olish</a></li>
-            <li><a href="index.html#privacy" onclick="document.getElementById('alifPrivacyModal').hidden=false; return false;">Maxfiylik siyosati</a></li>
+            <li><a href="ishonch.html#maxfiylik">Maxfiylik siyosati</a></li>
           </ul>
         </div>
 
@@ -372,11 +369,11 @@
         clearTimeout(timer);
       };
 
-      window.copyAlifLetter = function(ch) {
-        if (navigator.clipboard) navigator.clipboard.writeText(ch);
+      window.copyAlifLetter = async function(ch) {
+        var copied = await window.alifCopySafe(ch);
         var t = document.getElementById('alifCopyToast');
         if (t) {
-          t.textContent = 'Nusxa olindi: ' + ch;
+          t.textContent = copied ? 'Nusxa olindi: ' + ch : 'Nusxalab bo‘lmadi.';
           t.hidden = false;
           clearTimeout(window._alifToastTimer);
           window._alifToastTimer = setTimeout(function() { t.hidden = true; }, 1400);
@@ -393,7 +390,7 @@
       </div>
 
       <p class="alif-modal-desc" style="color:var(--text); line-height:1.55;">
-        Yangi alifbodagi <strong>O', G', Sh, Ch</strong> harflarini kompyuter va telefonda eng oson yozishning 3 ta usuli:
+        Yangi alifbodagi <strong>Ö, Ğ, Ş, Ç</strong> harflarini kompyuter va telefonda eng oson yozishning 3 ta usuli:
       </p>
 
       <div class="alif-method-list">
@@ -469,11 +466,11 @@
         if (modal) modal.hidden = true;
       };
 
-      window.copyTypingChar = function(ch) {
-        if (navigator.clipboard) navigator.clipboard.writeText(ch);
+      window.copyTypingChar = async function(ch) {
+        var copied = await window.alifCopySafe(ch);
         var t = document.getElementById('alifTypingToast');
         if (t) {
-          t.textContent = 'Nusxa olindi: ' + ch;
+          t.textContent = copied ? 'Nusxa olindi: ' + ch : 'Nusxalab bo‘lmadi.';
           t.hidden = false;
           clearTimeout(window._alifTypingToastTimer);
           window._alifTypingToastTimer = setTimeout(function() { t.hidden = true; }, 1400);
@@ -633,7 +630,7 @@
   </script>
   
   <script src="web/trainer.js?v=20261220c"></script>
-  <script src="web/docs-generator.js?v=8"></script>
+  <script src="web/docs-generator.js?v=9"></script>
   <div id="alifGuideModal" class="alif-guide-backdrop" hidden onclick="if(event.target===this)closeAlifMacGuide()">
     <div class="alif-guide-dialog">
       <div class="alif-guide-head">
@@ -732,7 +729,11 @@
       document.querySelectorAll("a[href]").forEach(function(a){
         var h = a.getAttribute("href") || "";
         if(h && !h.startsWith("#") && !h.startsWith("http") && !h.startsWith("mailto:") && !h.startsWith("javascript:") && !/\.(dmg|exe|zip)$/i.test(h)){
-          a.setAttribute("href", h.split("?")[0] + "?theme=" + mode);
+          var link = new URL(h, location.href);
+          if (link.origin === location.origin) {
+            link.searchParams.set("theme", mode);
+            a.setAttribute("href", link.pathname + link.search + link.hash);
+          }
         }
       });
     }
@@ -834,13 +835,13 @@
   
   
   
-  <script src="web/theme-variants.js?v=20261220d"></script>
+  <script src="web/theme-variants.js?v=audit1"></script>
   <div id="alifAriaLive" class="alif-sr-only" aria-live="polite" aria-atomic="true"></div>
-  <script src="core/alif-core.js?v=20261220d"></script>
+  <script src="core/alif-core.js?v=audit1"></script>
   <script src="web/nav-drawer.js?v=20261122j"></script>
   <script>
     (function () {
-      var bmLink = document.querySelector('a[href^="javascript:"]');
+      var bmLink = document.getElementById('alifBmLink');
       if (!bmLink || document.getElementById('alifMobileBookmarkHelper')) return;
       var codeStr = bmLink.getAttribute('href') || '';
       var helper = document.createElement('div');
@@ -848,7 +849,7 @@
       helper.className = 'alif-mobile-bm-box';
       helper.innerHTML =
         '<p style="margin:0 0 8px;font-size:13px;color:var(--muted);">' +
-          '<b>Telefonda o'rnatish (3 qadam):</b> 1) Kodni nusxalang → 2) Istalgan sahifani <b>Bookmark (Xatcho'p)</b> qilib saqlang → 3) Xatcho'p manzilini tahrirlab, nusxalangan kodni qo'ying.' +
+          '<b>Telefonda o‘rnatish (3 qadam):</b> 1) Kodni nusxalang. 2) Biror sahifani xatcho‘p sifatida saqlang. 3) Xatcho‘p manzilini tahrirlab, nusxalangan kodni qo‘ying.' +
         '</p>' +
         '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">' +
           '<button type="button" id="alifCopyBmCodeBtn" class="alif-btn alif-btn-primary" style="font-size:13px;padding:9px 14px;">Bookmarklet kodini nusxalash</button>' +
@@ -858,25 +859,9 @@
 
       document.getElementById('alifCopyBmCodeBtn').addEventListener('click', async function () {
         var fb = document.getElementById('alifCopyBmFeedback');
-        var ok = false;
-        try {
-          if (navigator.clipboard && window.isSecureContext) {
-            await navigator.clipboard.writeText(codeStr);
-            ok = true;
-          }
-        } catch (e) {}
-        if (!ok) {
-          var ta = document.createElement('textarea');
-          ta.value = codeStr;
-          ta.style.position = 'fixed';
-          ta.style.opacity = '0';
-          document.body.appendChild(ta);
-          ta.select();
-          try { ok = document.execCommand('copy'); } catch (e) {}
-          document.body.removeChild(ta);
-        }
+        var ok = await window.alifCopySafe(codeStr, this);
         if (fb) {
-          fb.textContent = ok ? '✓ Kod nusxalandi! Endi xatcho'p (bookmark) URL manziliga joylashtiring.' : '✕ Nusxalab bo'lmadi';
+          fb.textContent = ok ? 'Kodni xatcho‘p manziliga joylashtiring.' : 'Kodni nusxalab bo‘lmadi.';
         }
       });
     })();
